@@ -1,0 +1,64 @@
+export const STORAGE_KEYS = {
+  WORD_LIBRARY: "word_library",
+  ENABLED_PLATFORMS: "enabled_platforms",
+  PANEL_POSITION: "panel_position",
+  PANEL_COLLAPSED: "panel_collapsed",
+  DETECTION_ENABLED: "detection_enabled",
+  CLOUD_WORDS: "cloud_words",
+  LAST_SYNC_TIME: "last_sync_time",
+  CLOUD_PLATFORM_LOCAL_WORDS: "cloud_platform_local_words"
+} as const
+
+// API 配置
+export const API_BASE_URL = process.env.PLASMO_PUBLIC_API_BASE_URL || ""
+export const API_AUTH_KEY = process.env.PLASMO_PUBLIC_API_AUTH_KEY || ""
+
+export const API_CONFIG = {
+  BASE_URL: API_BASE_URL,
+  AUTH_KEY: API_AUTH_KEY,
+  ENDPOINTS: {
+    BLACKLIST: "/wiki/blacklist"
+  }
+} as const
+
+// 同步配置
+export const SYNC_TIMEOUT = 30000 // 30秒超时
+
+export const DEFAULT_HIGHLIGHT_COLOR = "#ff4d4f"
+
+export const HIGHLIGHT_CLASS_NAME = "sensitive-word-highlight"
+
+export const DEFAULT_WORD_LIBRARY = {
+  version: "1.0.0",
+  platforms: [
+    {
+      id: "aplus",
+      name: "aplus",
+      enabled: false,
+      words: []
+    },
+    {
+      id: "boat",
+      name: "云舟",
+      enabled: false,
+      words: []
+    },
+    {
+      id: "yurex",
+      name: "yurex",
+      enabled: false,
+      words: []
+    },
+    {
+      id: "袋鼠云",
+      name: "袋鼠云",
+      enabled: false,
+      words: []
+    }
+  ]
+}
+
+export const PANEL_DEFAULT_POSITION = {
+  right: "20px",
+  top: "100px"
+}
