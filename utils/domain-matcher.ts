@@ -69,7 +69,7 @@ export class DomainMatcher {
    * 查找匹配当前域名的平台
    * @param platforms 平台列表
    * @param currentDomain 当前域名
-   * @returns 匹配的平台列表（优先返回配置了域名的平台）
+   * @returns 匹配的平台列表（只返回配置了域名且匹配的平台）
    */
   static findMatchingPlatforms(
     platforms: Platform[],
@@ -77,7 +77,7 @@ export class DomainMatcher {
   ): Platform[] {
     const normalizedCurrentDomain = this.normalizeDomain(currentDomain)
 
-    // 首先查找配置了域名且匹配的平台
+    // 只返回配置了域名且匹配的平台
     const platformsWithMatchingDomain = platforms.filter((platform) => {
       // 只考虑配置了域名的平台
       if (!platform.domains || platform.domains.length === 0) {
@@ -90,15 +90,7 @@ export class DomainMatcher {
       )
     })
 
-    // 如果找到了配置了域名的匹配平台，优先返回这些
-    if (platformsWithMatchingDomain.length > 0) {
-      return platformsWithMatchingDomain
-    }
-
-    // 如果没有找到配置了域名的匹配平台，返回没有配置域名的平台（向后兼容）
-    return platforms.filter((platform) => {
-      return !platform.domains || platform.domains.length === 0
-    })
+    return platformsWithMatchingDomain
   }
 
   /**
@@ -126,5 +118,19 @@ export class DomainMatcher {
    */
   static formatDomain(domain: string): string {
     return this.normalizeDomain(domain)
+  }
+
+  /**
+   * 从URL中提取域名
+   */
+  static extractDomain(url: string): string | null {
+    if (!url) return null
+    try {
+      const urlObj = new URL(url)
+      return this.normalizeDomain(urlObj.hostname)
+    } catch {
+      // 如果URL解析失败，尝试直接标准化
+      return this.normalizeDomain(url) || null
+    }
   }
 }

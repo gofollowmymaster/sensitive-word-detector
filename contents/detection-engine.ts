@@ -10,8 +10,55 @@ let wordMatcher: WordMatcher | null = null
 let highlighter: Highlighter | null = null
 let isEnabled = false
 let currentMatchingPlatform: Platform | null = null
+let isInitializing = false // 防止循环的锁
 
-async function initializeDetection() {
+/**
+ * 从 background 获取当前平台
+ */
+async function fetchCurrentPlatformFromBackground(): Promise<Platform | null> {
+  try {
+    const response = await chrome.runtime.sendMessage({
+      type: "GET_CURRENT_PLATFORM"
+    })
+    console.log("[敏感词检测器] 从 background 获取当前平台:", response)
+    return response?.platform || null
+  } catch (e) {
+    console.log("[敏感词检测器] 获取当前平台失败:", e)
+    return null
+  }
+}
+
+/**
+ * 通知 background 根据当前域名更新平台
+ * 仅在初始化时调用一次，避免循环
+ */
+async function notifyBackgroundUpdatePlatform() {
+  const currentDomain = DomainMatcher.getCurrentDomain()
+  if (currentDomain) {
+    console.log("[敏感词检测器] 通知 background 更新平台:", currentDomain)
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: "UPDATE_PLATFORM_BY_DOMAIN",
+        domain: currentDomain
+      })
+      console.log("[敏感词检测器] background 响应:", response)
+      return response
+    } catch (e) {
+      console.log("[敏感词检测器] 通知 background 失败:", e)
+    }
+  }
+  return null
+}
+
+async function initializeDetection(skipBackgroundUpdate = false) {
+  // 防止循环调用
+  if (isInitializing) {
+    console.log("[敏感词检测器] 正在初始化中，跳过")
+    return
+  }
+
+  isInitializing = true
+
   try {
     const detectionEnabled = await wordStorage.isDetectionEnabled()
     if (!detectionEnabled) {
@@ -23,24 +70,29 @@ async function initializeDetection() {
     const currentDomain = DomainMatcher.getCurrentDomain()
     console.log("[敏感词检测器] 当前域名:", currentDomain)
 
-    // 获取匹配当前域名的平台（只取第一个）
-    const platforms = await wordStorage.getEnabledPlatforms()
-    console.log(
-      "[敏感词检测器] 启用的平台:",
-      platforms.map((p) => ({ id: p.id, name: p.name, domains: p.domains }))
-    )
+    // 仅在首次初始化时通知 background 更新平台
+    // 避免循环：background 广播 -> content script 接收 -> 初始化 -> 通知 background -> ...
+    if (!skipBackgroundUpdate) {
+      await notifyBackgroundUpdatePlatform()
+    }
 
-    const matchingPlatforms = DomainMatcher.findMatchingPlatforms(
-      platforms,
-      currentDomain
-    )
-    console.log(
-      "[敏感词检测器] 匹配的平台:",
-      matchingPlatforms.map((p) => p.name)
-    )
+    // 从 background 获取当前平台
+    const platform = await fetchCurrentPlatformFromBackground()
 
-    currentMatchingPlatform =
-      matchingPlatforms.length > 0 ? matchingPlatforms[0] : null
+    // 更新当前匹配平台
+    if (platform) {
+      currentMatchingPlatform = platform
+    } else {
+      // 如果 background 没有返回平台，本地计算
+      const PlatformAll = await wordStorage.getPlatforms()
+      const matchingPlatforms = DomainMatcher.findMatchingPlatforms(
+        PlatformAll,
+        currentDomain
+      )
+      currentMatchingPlatform =
+        matchingPlatforms.length > 0 ? matchingPlatforms[0] : null
+    }
+
     console.log(
       "[敏感词检测器] 当前匹配平台:",
       currentMatchingPlatform?.name || "无"
@@ -64,7 +116,7 @@ async function initializeDetection() {
     }
 
     // 获取匹配平台的敏感词
-    const words = await wordStorage.getWordsForDomain(currentDomain)
+    const words = await wordStorage.getAllWordsFromEnabledPlatforms()
     console.log("[敏感词检测器] 敏感词数量:", words.length)
 
     wordMatcher = new WordMatcher(words)
@@ -76,6 +128,8 @@ async function initializeDetection() {
     }
   } catch (error) {
     console.error("[敏感词检测器] 初始化失败:", error)
+  } finally {
+    isInitializing = false
   }
 }
 
@@ -132,16 +186,61 @@ const observer = new MutationObserver((mutations) => {
 })
 
 chrome.runtime.onMessage.addListener((message) => {
-  const msg = message as { type: string; enabled?: boolean; url?: string }
+  const msg = message as {
+    type: string
+    enabled?: boolean
+    url?: string
+    platformId?: string
+    platformName?: string
+  }
 
   console.log("[内容脚本] 收到消息:", msg.type, msg)
 
-  if (msg.type === "REFRESH_WORDS" || msg.type === "TAB_ACTIVATED") {
-    console.log("[内容脚本] 处理刷新/切换消息")
+  if (msg.type === "REFRESH_WORDS") {
+    console.log("[内容脚本] 处理刷新消息")
     if (highlighter) {
       highlighter.clearHighlights()
     }
-    initializeDetection()
+    // REFRESH_WORDS 时跳过 background 更新，直接获取当前平台
+    initializeDetection(true)
+  } else if (msg.type === "PLATFORM_CHANGED") {
+    console.log("[内容脚本] 平台变化:", msg.platformName)
+    // 平台变化时重新初始化检测，跳过 background 更新（因为 background 已经更新过了）
+    if (highlighter) {
+      highlighter.clearHighlights()
+    }
+    // 直接更新当前平台，不通知 background
+    if (msg.platformId && msg.platformName) {
+      // 创建一个临时平台对象
+      currentMatchingPlatform = {
+        id: msg.platformId,
+        name: msg.platformName,
+        words: [],
+        enabled: true
+      } as Platform
+      // 发送平台变化事件
+      window.dispatchEvent(
+        new CustomEvent("CURRENT_PLATFORM_CHANGED", {
+          detail: { platform: currentMatchingPlatform }
+        })
+      )
+      // 重新初始化检测（跳过 background 更新）
+      initializeDetection(true)
+    }
+  } else if (msg.type === "PLATFORM_CLEARED") {
+    console.log("[内容脚本] 平台清除")
+    // 平台清除时停止检测
+    isEnabled = false
+    currentMatchingPlatform = null
+    if (highlighter) {
+      highlighter.clearHighlights()
+    }
+    window.dispatchEvent(
+      new CustomEvent("CURRENT_PLATFORM_CHANGED", {
+        detail: { platform: null }
+      })
+    )
+    window.dispatchEvent(new CustomEvent("HIDE_SENSITIVE_PANEL"))
   } else if (msg.type === "CLEAR_HIGHLIGHTS") {
     if (highlighter) {
       highlighter.clearHighlights()

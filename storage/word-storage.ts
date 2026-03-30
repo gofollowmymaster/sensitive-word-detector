@@ -214,8 +214,9 @@ class WordStorage {
   }
 
   /**
-   * 获取匹配指定域名的启用平台的敏感词
+   * 获取匹配指定域名的平台的敏感词
    * 只返回第一个匹配平台的词（一个域名只匹配一个平台）
+   * 注意：从所有平台中查找，不限于已启用的平台（域名匹配优先级高于手动启用）
    * @param domain 域名
    */
   async getWordsForDomain(
@@ -226,7 +227,8 @@ class WordStorage {
       return []
     }
 
-    const platforms = await this.getEnabledPlatforms()
+    // 从所有平台中查找匹配域名的平台（不限于已启用的）
+    const platforms = await this.getPlatforms()
     const matchingPlatforms = DomainMatcher.findMatchingPlatforms(
       platforms,
       domain
@@ -483,7 +485,6 @@ class WordStorage {
 
       mergedPlatforms.push(cloudPlatform)
     }
-    console.log("[ mergedPlatforms ] >", JSON.stringify(mergedPlatforms))
     // 2. 添加纯本地平台（没有云端词的平台）
     for (const localPlatform of localLibrary.platforms) {
       const hasCloudWords = mergedPlatforms.some(
@@ -493,7 +494,6 @@ class WordStorage {
         mergedPlatforms.push(localPlatform)
       }
     }
-    console.log("[ mergedPlatforms ] >", JSON.stringify(mergedPlatforms))
 
     return {
       platforms: mergedPlatforms,

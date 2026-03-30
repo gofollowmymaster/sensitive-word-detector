@@ -23,8 +23,22 @@ export default function Popup() {
 
     window.addEventListener("focus", handleFocus)
 
+    // 监听来自 background 的平台变化消息
+    const messageListener = (message: any) => {
+      if (message.type === "PLATFORM_CHANGED") {
+        console.log("[Popup] 收到平台变化消息:", message)
+        setSelectedPlatform(message.platformId)
+      } else if (message.type === "PLATFORM_CLEARED") {
+        console.log("[Popup] 收到平台清除消息")
+        setSelectedPlatform("")
+      }
+    }
+
+    chrome.runtime.onMessage.addListener(messageListener)
+
     return () => {
       window.removeEventListener("focus", handleFocus)
+      chrome.runtime.onMessage.removeListener(messageListener)
     }
   }, [])
 
@@ -43,28 +57,17 @@ export default function Popup() {
       const domain = DomainMatcher.normalizeDomain(tabs[0].url)
       setCurrentDomain(domain)
 
-      // 根据域名自动选择匹配的平台（只取第一个匹配的）
-      const matchingPlatforms = DomainMatcher.findMatchingPlatforms(
-        data,
-        domain
-      )
-      const matchingPlatform = matchingPlatforms.find((p) => p.enabled)
-
-      console.log("[ matchingPlatform ] >", matchingPlatform)
-      if (matchingPlatform) {
-        setSelectedPlatform(matchingPlatform.id)
-      } else {
-        // 如果没有匹配的平台，选择第一个启用的平台
-        const enabledPlatform = data.find((p) => p.enabled)
-        if (enabledPlatform) {
-          setSelectedPlatform(enabledPlatform.id)
+      // 从 background 获取当前平台
+      try {
+        const response = await chrome.runtime.sendMessage({
+          type: "GET_CURRENT_PLATFORM"
+        })
+        console.log("[Popup] 当前平台:", response)
+        if (response?.platformId) {
+          setSelectedPlatform(response.platformId)
         }
-      }
-    } else {
-      // 无法获取域名时，选择第一个启用的平台
-      const enabledPlatform = data.find((p) => p.enabled)
-      if (enabledPlatform) {
-        setSelectedPlatform(enabledPlatform.id)
+      } catch (e) {
+        console.log("[Popup] 获取当前平台失败:", e)
       }
     }
     setLoading(false)
@@ -86,31 +89,46 @@ export default function Popup() {
   }
 
   const handleSelectChange = async (platformId: string) => {
-    // 先禁用所有平台
-    for (const p of platforms) {
-      if (p.enabled) {
-        await wordStorage.togglePlatform(p.id)
+    console.log("[Popup] 手动切换平台:", platformId)
+
+    // 通过 background 设置当前平台
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: "SET_CURRENT_PLATFORM",
+        platformId
+      })
+      console.log("[Popup] 设置平台结果:", response)
+
+      if (response?.success) {
+        setSelectedPlatform(platformId)
+
+        // 启用选中的平台，禁用其他平台
+        for (const p of platforms) {
+          const shouldBeEnabled = p.id === platformId
+          if (p.enabled !== shouldBeEnabled) {
+            await wordStorage.togglePlatform(p.id)
+          }
+        }
+
+        // 重新加载平台数据
+        const data = await wordStorage.getPlatforms()
+        setPlatforms(data)
+
+        // 通知 content script 更新
+        const tabs = await chrome.tabs.query({
+          active: true,
+          currentWindow: true
+        })
+        if (tabs[0]?.id) {
+          if (platformId) {
+            chrome.tabs.sendMessage(tabs[0].id, { type: "REFRESH_WORDS" })
+          } else {
+            chrome.tabs.sendMessage(tabs[0].id, { type: "CLEAR_HIGHLIGHTS" })
+          }
+        }
       }
-    }
-
-    // 如果选择了新平台，启用它
-    if (platformId) {
-      await wordStorage.togglePlatform(platformId)
-    }
-
-    // 重新加载平台数据
-    const data = await wordStorage.getPlatforms()
-    setPlatforms(data)
-    setSelectedPlatform(platformId)
-
-    // 通知 content script 更新
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-    if (tabs[0]?.id) {
-      if (platformId) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: "REFRESH_WORDS" })
-      } else {
-        chrome.tabs.sendMessage(tabs[0].id, { type: "CLEAR_HIGHLIGHTS" })
-      }
+    } catch (e) {
+      console.error("[Popup] 设置平台失败:", e)
     }
   }
 
