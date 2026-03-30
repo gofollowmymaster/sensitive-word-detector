@@ -9,13 +9,36 @@ import type {
   SyncResult,
   WordLibrary
 } from "~types"
+import { DomainMatcher } from "~utils/domain-matcher"
 
 class WordStorage {
   // ==================== 原有方法 ====================
 
   async getLibrary(): Promise<WordLibrary> {
     const result = await chrome.storage.local.get(STORAGE_KEYS.WORD_LIBRARY)
-    return result[STORAGE_KEYS.WORD_LIBRARY] || DEFAULT_WORD_LIBRARY
+    const storedLibrary = result[STORAGE_KEYS.WORD_LIBRARY] as
+      | WordLibrary
+      | undefined
+
+    if (!storedLibrary) {
+      return DEFAULT_WORD_LIBRARY
+    }
+
+    // 合并默认词库中的 domains 字段
+    const mergedPlatforms = storedLibrary.platforms.map((platform) => {
+      const defaultPlatform = DEFAULT_WORD_LIBRARY.platforms.find(
+        (p) => p.id === platform.id
+      )
+      if (defaultPlatform?.domains && !platform.domains) {
+        return { ...platform, domains: defaultPlatform.domains }
+      }
+      return platform
+    })
+
+    return {
+      ...storedLibrary,
+      platforms: mergedPlatforms
+    }
   }
 
   async saveLibrary(library: WordLibrary): Promise<void> {
@@ -190,6 +213,116 @@ class WordStorage {
     return words
   }
 
+  /**
+   * 获取匹配指定域名的启用平台的敏感词
+   * 只返回第一个匹配平台的词（一个域名只匹配一个平台）
+   * @param domain 域名
+   */
+  async getWordsForDomain(
+    domain: string
+  ): Promise<{ word: string; platformId: string; platformName: string }[]> {
+    const detectionEnabled = await this.isDetectionEnabled()
+    if (!detectionEnabled) {
+      return []
+    }
+
+    const platforms = await this.getEnabledPlatforms()
+    const matchingPlatforms = DomainMatcher.findMatchingPlatforms(
+      platforms,
+      domain
+    )
+
+    // 只取第一个匹配的平台
+    const firstMatchingPlatform = matchingPlatforms[0]
+    if (!firstMatchingPlatform) {
+      return []
+    }
+
+    const words: { word: string; platformId: string; platformName: string }[] =
+      []
+    for (const word of firstMatchingPlatform.words) {
+      words.push({
+        word: word.word,
+        platformId: firstMatchingPlatform.id,
+        platformName: firstMatchingPlatform.name
+      })
+    }
+    return words
+  }
+
+  /**
+   * 更新平台的域名绑定
+   * @param platformId 平台ID
+   * @param domains 域名列表
+   */
+  async updatePlatformDomains(
+    platformId: string,
+    domains: string[]
+  ): Promise<void> {
+    const library = await this.getLibrary()
+    const index = library.platforms.findIndex((p) => p.id === platformId)
+    if (index !== -1) {
+      // 标准化并去重域名
+      const normalizedDomains = [
+        ...new Set(
+          domains
+            .map((d) => DomainMatcher.formatDomain(d))
+            .filter((d) => d && DomainMatcher.isValidDomain(d))
+        )
+      ]
+      library.platforms[index].domains = normalizedDomains
+      await this.saveLibrary(library)
+    }
+  }
+
+  /**
+   * 向平台添加域名
+   * @param platformId 平台ID
+   * @param domain 域名
+   */
+  async addDomainToPlatform(
+    platformId: string,
+    domain: string
+  ): Promise<boolean> {
+    if (!DomainMatcher.isValidDomain(domain)) {
+      return false
+    }
+
+    const library = await this.getLibrary()
+    const platform = library.platforms.find((p) => p.id === platformId)
+    if (!platform) return false
+
+    const normalizedDomain = DomainMatcher.formatDomain(domain)
+    const currentDomains = platform.domains || []
+
+    // 检查是否已存在
+    if (currentDomains.includes(normalizedDomain)) {
+      return false
+    }
+
+    platform.domains = [...currentDomains, normalizedDomain]
+    await this.saveLibrary(library)
+    return true
+  }
+
+  /**
+   * 从平台移除域名
+   * @param platformId 平台ID
+   * @param domain 域名
+   */
+  async removeDomainFromPlatform(
+    platformId: string,
+    domain: string
+  ): Promise<void> {
+    const library = await this.getLibrary()
+    const platform = library.platforms.find((p) => p.id === platformId)
+    if (!platform || !platform.domains) return
+
+    const normalizedDomain = DomainMatcher.formatDomain(domain)
+    platform.domains = platform.domains.filter((d) => d !== normalizedDomain)
+    await this.saveLibrary(library)
+  }
+
   async isDetectionEnabled(): Promise<boolean> {
     const result = await chrome.storage.local.get(
       STORAGE_KEYS.DETECTION_ENABLED
@@ -317,6 +450,8 @@ class WordStorage {
           p.name === this.getSupplierDisplayName(supplierCode)
       )
 
+      console.log("[ existingLocalPlatform ] >", existingLocalPlatform)
+
       const platformId = `cloud-${supplierCode}`
       const cloudPlatform: Platform = {
         id: platformId,
@@ -328,7 +463,9 @@ class WordStorage {
           source: "cloud" as const,
           cloudId: w.id,
           supplierCode: w.supplierCode
-        }))
+        })),
+        // 添加云端平台的域名绑定（从本地平台的 domains 字段读取）
+        domains: existingLocalPlatform?.domains || []
       }
 
       // 合并该云端平台的本地扩展词
@@ -346,7 +483,7 @@ class WordStorage {
 
       mergedPlatforms.push(cloudPlatform)
     }
-
+    console.log("[ mergedPlatforms ] >", JSON.stringify(mergedPlatforms))
     // 2. 添加纯本地平台（没有云端词的平台）
     for (const localPlatform of localLibrary.platforms) {
       const hasCloudWords = mergedPlatforms.some(
@@ -356,6 +493,7 @@ class WordStorage {
         mergedPlatforms.push(localPlatform)
       }
     }
+    console.log("[ mergedPlatforms ] >", JSON.stringify(mergedPlatforms))
 
     return {
       platforms: mergedPlatforms,
@@ -560,6 +698,121 @@ class WordStorage {
    */
   async clearAllCloudPlatformLocalWords(): Promise<void> {
     await chrome.storage.local.remove(STORAGE_KEYS.CLOUD_PLATFORM_LOCAL_WORDS)
+  }
+
+  // ==================== 云端平台域名管理 ====================
+  // 注意：云端平台的域名现在存储在 WORD_LIBRARY 中的对应本地平台中
+  // 云端平台 cloud-{supplierCode} 的域名存储在本地平台 {supplierCode} 的 domains 字段中
+
+  /**
+   * 获取云端平台对应的本地平台ID
+   * @param cloudPlatformId 云端平台ID（格式：cloud-{supplierCode}）
+   * @returns 本地平台ID
+   */
+  private getLocalPlatformIdForCloud(cloudPlatformId: string): string {
+    return cloudPlatformId.replace(/^cloud-/, "")
+  }
+
+  /**
+   * 获取指定云端平台的域名
+   * @param platformId 平台ID（格式：cloud-{supplierCode}）
+   */
+  async getCloudPlatformDomains(platformId: string): Promise<string[]> {
+    const localPlatformId = this.getLocalPlatformIdForCloud(platformId)
+    const library = await this.getLibrary()
+    const localPlatform = library.platforms.find(
+      (p) => p.id === localPlatformId
+    )
+    return localPlatform?.domains || []
+  }
+
+  /**
+   * 保存指定云端平台的域名
+   * @param platformId 平台ID（格式：cloud-{supplierCode}）
+   * @param domains 域名列表
+   */
+  async saveCloudPlatformDomains(
+    platformId: string,
+    domains: string[]
+  ): Promise<void> {
+    const localPlatformId = this.getLocalPlatformIdForCloud(platformId)
+    const library = await this.getLibrary()
+    const platformIndex = library.platforms.findIndex(
+      (p) => p.id === localPlatformId
+    )
+
+    if (platformIndex !== -1) {
+      library.platforms[platformIndex].domains = domains
+      await this.saveLibrary(library)
+    }
+  }
+
+  /**
+   * 向云端平台添加域名
+   * @param platformId 平台ID（格式：cloud-{supplierCode}）
+   * @param domain 域名
+   */
+  async addDomainToCloudPlatform(
+    platformId: string,
+    domain: string
+  ): Promise<boolean> {
+    if (!DomainMatcher.isValidDomain(domain)) {
+      return false
+    }
+
+    const domains = await this.getCloudPlatformDomains(platformId)
+    const normalizedDomain = DomainMatcher.formatDomain(domain)
+
+    // 检查是否已存在
+    if (domains.includes(normalizedDomain)) {
+      return false
+    }
+
+    domains.push(normalizedDomain)
+    await this.saveCloudPlatformDomains(platformId, domains)
+    return true
+  }
+
+  /**
+   * 从云端平台移除域名
+   * @param platformId 平台ID（格式：cloud-{supplierCode}）
+   * @param domain 域名
+   */
+  async removeDomainFromCloudPlatform(
+    platformId: string,
+    domain: string
+  ): Promise<void> {
+    const domains = await this.getCloudPlatformDomains(platformId)
+    const normalizedDomain = DomainMatcher.formatDomain(domain)
+    const filteredDomains = domains.filter((d) => d !== normalizedDomain)
+    await this.saveCloudPlatformDomains(platformId, filteredDomains)
+  }
+
+  /**
+   * 获取所有云端平台的域名绑定（用于兼容旧代码）
+   */
+  async getAllCloudPlatformDomains(): Promise<Record<string, string[]>> {
+    const library = await this.getLibrary()
+    const result: Record<string, string[]> = {}
+
+    for (const platform of library.platforms) {
+      if (platform.domains && platform.domains.length > 0) {
+        result[`cloud-${platform.id}`] = platform.domains
+      }
+    }
+
+    return result
+  }
+
+  /**
+   * 清空所有云端平台的域名绑定（用于重置）
+   */
+  async clearAllCloudPlatformDomains(): Promise<void> {
+    const library = await this.getLibrary()
+    for (const platform of library.platforms) {
+      delete platform.domains
+    }
+    await this.saveLibrary(library)
   }
 }
 

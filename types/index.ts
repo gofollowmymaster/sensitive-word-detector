@@ -12,6 +12,7 @@ export interface Platform {
   name: string
   words: SensitiveWord[]
   enabled: boolean
+  domains?: string[] // 绑定的域名列表，如 ["example.com", "*.example.com"]
 }
 
 export interface WordLibrary {

@@ -725,6 +725,413 @@ body {
   width: fit-content;
 }
 
+/* 域名管理样式 */
+.domainSection {
+  background-color: #f6ffed;
+  border: 1px solid #b7eb8f;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.domainTip {
+  font-size: 12px;
+  color: #52c41a;
+  margin: 8px 0 0 0;
+}
+
+.domainError {
+  font-size: 13px;
+  color: #ff4d4f;
+  margin-top: 8px;
+}
+
+.domainEmpty {
+  padding: 20px;
+  text-align: center;
+  color: #8c8c8c;
+  font-size: 13px;
+  background-color: #fff;
+  border-radius: 6px;
+  border: 1px dashed #d9d9d9;
+  margin-top: 12px;
+}
+
+.domainList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.domainItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background-color: #fff;
+  border-radius: 6px;
+  border: 1px solid #d9d9d9;
+  transition: all 0.2s;
+}
+
+.domainItem:hover {
+  border-color: #52c41a;
+  box-shadow: 0 2px 8px rgba(82, 196, 26, 0.15);
+}
+
+.domainText {
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 14px;
+  color: #262626;
+}
+
+.domainDeleteBtn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background-color: transparent;
+  color: #8c8c8c;
+  border: none;
+  border-radius: 50%;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.domainDeleteBtn:hover {
+  background-color: #ff4d4f;
+  color: #fff;
+}
+
+.domainCount {
+  color: #52c41a;
+  font-weight: 500;
+}
+
+/* 平台操作按钮 */
+.platformActions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.manageDomainBtn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background-color: transparent;
+  color: #1890ff;
+  border: none;
+  border-radius: 50%;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s;
+  flex-shrink: 0;
+}
+
+.manageDomainBtn:hover {
+  background-color: #e6f7ff;
+}
+
+/* 弹窗样式 */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modalContent {
+  background-color: #fff;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow: hidden;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.15);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e8e8e8;
+  background-color: #fafafa;
+}
+
+.modalTitle {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  color: #262626;
+}
+
+.modalCloseBtn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background-color: transparent;
+  color: #8c8c8c;
+  border: none;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.modalCloseBtn:hover {
+  background-color: #f0f0f0;
+  color: #262626;
+}
+
+.modalBody {
+  padding: 20px;
+  overflow-y: auto;
+  max-height: calc(85vh - 120px);
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  border-top: 1px solid #e8e8e8;
+  background-color: #fafafa;
+}
+
+.modalCloseBtn2 {
+  padding: 8px 20px;
+  background-color: #fff;
+  color: #595959;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.modalCloseBtn2:hover {
+  color: #1890ff;
+  border-color: #1890ff;
+}
+
+/* 弹窗内域名输入 */
+.domainInputSection {
+  margin-bottom: 20px;
+}
+
+.domainInputLabel {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #262626;
+  margin-bottom: 8px;
+}
+
+.domainTextarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  resize: vertical;
+  min-height: 80px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.domainTextarea:focus {
+  border-color: #1890ff;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+}
+
+.domainTextarea::placeholder {
+  color: #bfbfbf;
+}
+
+.domainInputError {
+  font-size: 13px;
+  color: #ff4d4f;
+  margin-top: 8px;
+}
+
+.domainInputSuccess {
+  font-size: 13px;
+  color: #52c41a;
+  margin-top: 8px;
+}
+
+.domainAddBtn {
+  margin-top: 12px;
+  padding: 8px 20px;
+  background-color: #1890ff;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.domainAddBtn:hover:not(:disabled) {
+  background-color: #40a9ff;
+}
+
+.domainAddBtn:disabled {
+  background-color: #bfbfbf;
+  cursor: not-allowed;
+}
+
+/* 弹窗内域名列表 */
+.domainListSection {
+  margin-bottom: 20px;
+}
+
+.domainListHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.domainListTitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: #262626;
+}
+
+.domainListCount {
+  font-size: 13px;
+  color: #8c8c8c;
+  background-color: #f5f5f5;
+  padding: 2px 10px;
+  border-radius: 10px;
+}
+
+.domainListEmpty {
+  padding: 24px;
+  text-align: center;
+  color: #8c8c8c;
+  font-size: 13px;
+  background-color: #fafafa;
+  border-radius: 6px;
+  border: 1px dashed #d9d9d9;
+}
+
+.domainListItems {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.domainListItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background-color: #f6ffed;
+  border: 1px solid #b7eb8f;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.domainListItem:hover {
+  box-shadow: 0 2px 8px rgba(82, 196, 26, 0.15);
+}
+
+.domainListItemText {
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 14px;
+  color: #262626;
+}
+
+.domainListItemDelete {
+  padding: 4px 12px;
+  background-color: transparent;
+  color: #ff4d4f;
+  border: 1px solid #ff4d4f;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.domainListItemDelete:hover {
+  background-color: #ff4d4f;
+  color: #fff;
+}
+
+/* 提示信息 */
+.domainTips {
+  background-color: #e6f7ff;
+  border: 1px solid #91d5ff;
+  border-radius: 6px;
+  padding: 12px 16px;
+}
+
+.domainTips p {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1890ff;
+  margin: 0 0 8px 0;
+}
+
+.domainTips ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.domainTips li {
+  font-size: 12px;
+  color: #595959;
+  margin-bottom: 4px;
+}
+
+.domainTips li:last-child {
+  margin-bottom: 0;
+}
+
 @media (max-width: 768px) {
   .main {
     grid-template-columns: 1fr;

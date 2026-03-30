@@ -53,6 +53,31 @@
   padding: 16px;
 }
 
+/* 域名信息 */
+.domainInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  background-color: #f6ffed;
+  border: 1px solid #b7eb8f;
+  border-radius: 6px;
+}
+
+.domainLabel {
+  font-size: 13px;
+  color: #52c41a;
+  font-weight: 500;
+}
+
+.domainValue {
+  font-size: 13px;
+  color: #262626;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  word-break: break-all;
+}
+
 /* 开关组件样式 */
 .switchWrapper {
   display: flex;

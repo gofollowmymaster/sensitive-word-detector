@@ -6,7 +6,8 @@ export const STORAGE_KEYS = {
   DETECTION_ENABLED: "detection_enabled",
   CLOUD_WORDS: "cloud_words",
   LAST_SYNC_TIME: "last_sync_time",
-  CLOUD_PLATFORM_LOCAL_WORDS: "cloud_platform_local_words"
+  CLOUD_PLATFORM_LOCAL_WORDS: "cloud_platform_local_words",
+  CLOUD_PLATFORM_DOMAINS: "cloud_platform_domains"
 } as const
 
 // API 配置
@@ -41,19 +42,22 @@ export const DEFAULT_WORD_LIBRARY = {
       id: "boat",
       name: "云舟",
       enabled: false,
-      words: []
+      words: [],
+      domains: ["*.test-com.elnkpro.com", "*.uat-cb.clouboat.com"]
     },
     {
       id: "yurex",
       name: "yurex",
       enabled: false,
-      words: []
+      words: [],
+      domains: ["*.uat.yurexcc.com"]
     },
     {
       id: "袋鼠云",
       name: "袋鼠云",
       enabled: false,
-      words: []
+      words: [],
+      domains: ["*.test-xw.elnkpro.com", "*.uat.elnkpro.com"]
     }
   ]
 }

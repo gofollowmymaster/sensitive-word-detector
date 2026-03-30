@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 
 import { wordStorage } from "~storage/word-storage"
 import type { Platform } from "~types"
+import { DomainMatcher } from "~utils/domain-matcher"
 
 import styles from "./styles.module.css"
 
@@ -10,9 +11,21 @@ export default function Popup() {
   const [selectedPlatform, setSelectedPlatform] = useState<string>("")
   const [detectionEnabled, setDetectionEnabled] = useState<boolean>(true)
   const [loading, setLoading] = useState(true)
+  const [currentDomain, setCurrentDomain] = useState<string>("")
 
   useEffect(() => {
     loadData()
+
+    // 监听窗口获得焦点事件，当用户打开popup时重新加载数据
+    const handleFocus = () => {
+      loadData()
+    }
+
+    window.addEventListener("focus", handleFocus)
+
+    return () => {
+      window.removeEventListener("focus", handleFocus)
+    }
   }, [])
 
   const loadData = async () => {
@@ -23,10 +36,36 @@ export default function Popup() {
     ])
     setPlatforms(data)
     setDetectionEnabled(enabled)
-    // 获取当前已启用的平台（单选，只取第一个）
-    const enabledPlatform = data.find((p) => p.enabled)
-    if (enabledPlatform) {
-      setSelectedPlatform(enabledPlatform.id)
+
+    // 获取当前标签页的域名
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (tabs[0]?.url) {
+      const domain = DomainMatcher.normalizeDomain(tabs[0].url)
+      setCurrentDomain(domain)
+
+      // 根据域名自动选择匹配的平台（只取第一个匹配的）
+      const matchingPlatforms = DomainMatcher.findMatchingPlatforms(
+        data,
+        domain
+      )
+      const matchingPlatform = matchingPlatforms.find((p) => p.enabled)
+
+      console.log("[ matchingPlatform ] >", matchingPlatform)
+      if (matchingPlatform) {
+        setSelectedPlatform(matchingPlatform.id)
+      } else {
+        // 如果没有匹配的平台，选择第一个启用的平台
+        const enabledPlatform = data.find((p) => p.enabled)
+        if (enabledPlatform) {
+          setSelectedPlatform(enabledPlatform.id)
+        }
+      }
+    } else {
+      // 无法获取域名时，选择第一个启用的平台
+      const enabledPlatform = data.find((p) => p.enabled)
+      if (enabledPlatform) {
+        setSelectedPlatform(enabledPlatform.id)
+      }
     }
     setLoading(false)
   }
@@ -114,6 +153,14 @@ export default function Popup() {
       </div>
 
       <div className={styles.section}>
+        {/* 当前域名 */}
+        {currentDomain && (
+          <div className={styles.domainInfo}>
+            <span className={styles.domainLabel}>当前域名:</span>
+            <span className={styles.domainValue}>{currentDomain}</span>
+          </div>
+        )}
+
         {/* 检测开关 */}
         <div className={styles.switchWrapper}>
           <span className={styles.switchLabel}>启用检测</span>

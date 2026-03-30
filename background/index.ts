@@ -43,6 +43,32 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   }
 })
 
+// 监听标签页切换
+chrome.tabs.onActivated.addListener(async (activeInfo) => {
+  try {
+    const tab = await chrome.tabs.get(activeInfo.tabId)
+
+    // 延迟发送消息，确保 content script 已加载
+    setTimeout(async () => {
+      try {
+        const updatedTab = await chrome.tabs.get(activeInfo.tabId)
+        if (updatedTab.url) {
+          console.log("[背景脚本] 标签页切换，发送消息到:", updatedTab.url)
+          await chrome.tabs.sendMessage(activeInfo.tabId, {
+            type: "TAB_ACTIVATED",
+            url: updatedTab.url
+          })
+          console.log("[背景脚本] 消息发送成功")
+        }
+      } catch (error) {
+        console.log("[背景脚本] 发送消息失败:", error)
+      }
+    }, 100) // 延迟 100ms
+  } catch {
+    // 忽略错误
+  }
+})
+
 // 处理消息
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const msg = message as { type: string }
