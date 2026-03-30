@@ -24,7 +24,6 @@ export const FloatingPanel: React.FC = () => {
   )
   const [visible, setVisible] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
-  const [currentPlatform, setCurrentPlatform] = useState<Platform | null>(null)
   const currentPlatformRef = useRef<Platform | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const dragStartRef = useRef<{
@@ -69,7 +68,6 @@ export const FloatingPanel: React.FC = () => {
     const handlePlatformChange = (event: Event) => {
       const customEvent = event as CustomEvent<{ platform: Platform | null }>
       const platform = customEvent.detail.platform
-      setCurrentPlatform(platform)
       currentPlatformRef.current = platform
       // 只有当匹配到平台时才显示面板
       setVisible(!!platform)
@@ -175,7 +173,7 @@ export const FloatingPanel: React.FC = () => {
         stats={stats}
         collapsed={collapsed}
         isDragging={isDragging}
-        currentPlatform={currentPlatform}
+        currentPlatform={currentPlatformRef.current}
         onToggleCollapse={() => setCollapsed(!collapsed)}
         onMouseDown={handleMouseDown}
       />

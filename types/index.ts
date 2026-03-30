@@ -37,12 +37,27 @@ export interface HighlightOptions {
   className?: string
 }
 
+export interface HighlightOptions {
+  color?: string
+  className?: string
+}
+
 // 云端敏感词类型
 export interface CloudWord {
   id: string
   keyword: string
   supplierCode: string
   type: string[]
+}
+
+// 云端平台的本地扩展词库
+export interface CloudPlatformLocalWords {
+  [platformId: string]: SensitiveWord[] // key: cloud-{supplierCode}
+}
+
+export interface CloudWordLibrary {
+  words: CloudWord[]
+  lastSyncTime: number
 }
 
 // 按供应商分组的云端词库
