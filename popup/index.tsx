@@ -2,7 +2,6 @@ import { useEffect, useState } from "react"
 
 import { wordStorage } from "~storage/word-storage"
 import type { Platform } from "~types"
-import { DomainMatcher } from "~utils/domain-matcher"
 
 import styles from "./styles.module.css"
 
@@ -11,7 +10,6 @@ export default function Popup() {
   const [selectedPlatform, setSelectedPlatform] = useState<string>("")
   const [detectionEnabled, setDetectionEnabled] = useState<boolean>(true)
   const [loading, setLoading] = useState(true)
-  const [currentDomain, setCurrentDomain] = useState<string>("")
 
   useEffect(() => {
     loadData()
@@ -51,24 +49,17 @@ export default function Popup() {
     setPlatforms(data)
     setDetectionEnabled(enabled)
 
-    // 获取当前标签页的域名
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-    if (tabs[0]?.url) {
-      const domain = DomainMatcher.normalizeDomain(tabs[0].url)
-      setCurrentDomain(domain)
-
-      // 从 background 获取当前平台
-      try {
-        const response = await chrome.runtime.sendMessage({
-          type: "GET_CURRENT_PLATFORM"
-        })
-        console.log("[Popup] 当前平台:", response)
-        if (response?.platformId) {
-          setSelectedPlatform(response.platformId)
-        }
-      } catch (e) {
-        console.log("[Popup] 获取当前平台失败:", e)
+    // 从 background 获取当前平台
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: "GET_CURRENT_PLATFORM"
+      })
+      console.log("[Popup] 当前平台:", response)
+      if (response?.platformId) {
+        setSelectedPlatform(response.platformId)
       }
+    } catch (e) {
+      console.log("[Popup] 获取当前平台失败:", e)
     }
     setLoading(false)
   }
@@ -171,14 +162,6 @@ export default function Popup() {
       </div>
 
       <div className={styles.section}>
-        {/* 当前域名 */}
-        {currentDomain && (
-          <div className={styles.domainInfo}>
-            <span className={styles.domainLabel}>当前域名:</span>
-            <span className={styles.domainValue}>{currentDomain}</span>
-          </div>
-        )}
-
         {/* 检测开关 */}
         <div className={styles.switchWrapper}>
           <span className={styles.switchLabel}>启用检测</span>

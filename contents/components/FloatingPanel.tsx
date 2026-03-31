@@ -52,8 +52,8 @@ export const FloatingPanel: React.FC = () => {
     }
     loadSettings()
 
-    const handleDetection = (event: Event) => {
-      const customEvent = event as CustomEvent<DetectionStats>
+    const handleDetection = (event: CustomEvent<DetectionStats>) => {
+      const customEvent = event
       setStats(customEvent.detail)
       // 只有在匹配到平台时才显示浮窗
       if (currentPlatformRef.current) {
@@ -65,8 +65,10 @@ export const FloatingPanel: React.FC = () => {
       setVisible(false)
     }
 
-    const handlePlatformChange = (event: Event) => {
-      const customEvent = event as CustomEvent<{ platform: Platform | null }>
+    const handlePlatformChange = (
+      event: CustomEvent<{ platform: Platform | null }>
+    ) => {
+      const customEvent = event
       const platform = customEvent.detail.platform
       currentPlatformRef.current = platform
       // 只有当匹配到平台时才显示面板

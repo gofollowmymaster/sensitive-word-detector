@@ -22,8 +22,6 @@ export interface WordLibrary {
 
 export interface DetectionResult {
   word: string
-  platformId: string
-  platformName: string
   count: number
 }
 
