@@ -1,23 +1,13 @@
 import type React from "react"
-import type { DetectionStats, DetectionResult } from "~types"
-import { PlatformGroup } from "./PlatformGroup"
+
+import type { DetectionResult, DetectionStats } from "~types"
+
 
 interface PanelContentProps {
   stats: DetectionStats
 }
 
 export const PanelContent: React.FC<PanelContentProps> = ({ stats }) => {
-  const groupedByPlatform = stats.results.reduce(
-    (acc, result) => {
-      if (!acc[result.platformName]) {
-        acc[result.platformName] = []
-      }
-      acc[result.platformName].push(result)
-      return acc
-    },
-    {} as Record<string, DetectionResult[]>
-  )
-
   if (stats.totalCount === 0) {
     return (
       <div style={{ maxHeight: "400px", overflow: "auto" }}>
@@ -35,12 +25,38 @@ export const PanelContent: React.FC<PanelContentProps> = ({ stats }) => {
 
   return (
     <div style={{ maxHeight: "400px", overflow: "auto", padding: "12px" }}>
-      {Object.entries(groupedByPlatform).map(([platformName, results]) => (
-        <PlatformGroup
-          key={platformName}
-          platformName={platformName}
-          results={results}
-        />
+      {stats.results.map((result) => (
+        <div
+          key={result.word}
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            padding: "8px 12px",
+            marginBottom: "8px",
+            backgroundColor: "#fff2f0",
+            border: "1px solid #ffccc7",
+            borderRadius: "4px"
+          }}>
+          <span
+            style={{
+              color: "#cf1322",
+              fontWeight: 500
+            }}>
+            {result.word}
+          </span>
+          <span
+            style={{
+              color: "#ff4d4f",
+              fontSize: "12px",
+              fontWeight: 600,
+              backgroundColor: "#fff",
+              padding: "2px 8px",
+              borderRadius: "10px"
+            }}>
+            {result.count}次
+          </span>
+        </div>
       ))}
     </div>
   )

@@ -65,16 +65,6 @@ export interface CloudWordsBySupplier {
   [supplierCode: string]: CloudWord[]
 }
 
-// 云端平台的本地扩展词库
-export interface CloudPlatformLocalWords {
-  [platformId: string]: SensitiveWord[] // key: cloud-{supplierCode}
-}
-
-export interface CloudWordLibrary {
-  words: CloudWord[]
-  lastSyncTime: number
-}
-
 // API 响应类型
 export interface WikiBlackListResponseDto {
   id: string
@@ -101,4 +91,31 @@ export interface SyncResult {
   added: number
   deleted: number
   message: string
+}
+
+// 预设敏感词响应类型 - 与 DEFAULT_WORD_LIBRARY 结构相同
+export interface PresetWordItem {
+  id: string
+  keyword: string
+  supplierCode: string
+  type: string[]
+}
+
+export interface PresetPlatformData {
+  id: string
+  name: string
+  enabled: boolean
+  words: PresetWordItem[]
+  domains?: string[]
+}
+
+export interface PresetWordsResponse {
+  version: string
+  platforms: PresetPlatformData[]
+}
+
+export interface AplusResponsePresetWords {
+  code: number
+  message: string
+  body: PresetWordsResponse
 }

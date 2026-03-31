@@ -17,7 +17,8 @@ export const API_CONFIG = {
   BASE_URL: API_BASE_URL,
   AUTH_KEY: API_AUTH_KEY,
   ENDPOINTS: {
-    BLACKLIST: "/wiki/blacklist"
+    BLACKLIST: "/wiki/blacklist",
+    PRESET_WORDS: "/sensitive-word/preset" // 一次性获取所有预设平台敏感词
   }
 } as const
 
