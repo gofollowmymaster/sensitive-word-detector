@@ -1,7 +1,6 @@
 export interface SensitiveWord {
   id: string
   word: string
-  description?: string
   source?: "cloud" | "local"
   cloudId?: string
   supplierCode?: string

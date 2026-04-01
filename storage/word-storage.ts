@@ -88,11 +88,7 @@ class WordStorage {
     await this.saveLibrary(library)
   }
 
-  async addWord(
-    platformId: string,
-    word: string,
-    description?: string
-  ): Promise<SensitiveWord> {
+  async addWord(platformId: string, word: string): Promise<SensitiveWord> {
     const library = await this.getLibrary()
     const platform = library.platforms.find((p) => p.id === platformId)
     if (!platform) {
@@ -101,7 +97,6 @@ class WordStorage {
     const newWord: SensitiveWord = {
       id: Date.now().toString(),
       word,
-      description,
       source: "local"
     }
     platform.words.push(newWord)
@@ -452,8 +447,6 @@ class WordStorage {
           p.name === this.getSupplierDisplayName(supplierCode)
       )
 
-      console.log("[ existingLocalPlatform ] >", existingLocalPlatform)
-
       const platformId = `cloud-${supplierCode}`
       const cloudPlatform: Platform = {
         id: platformId,
@@ -550,8 +543,6 @@ class WordStorage {
         }
       }
 
-      console.log("[ wordsBySupplier ] >", wordsBySupplier)
-
       // 3. 清空旧的云端数据
       await this.clearCloudWords()
 
@@ -641,18 +632,15 @@ class WordStorage {
    * 向云端平台添加本地敏感词
    * @param platformId 平台ID（格式：cloud-{supplierCode}）
    * @param word 敏感词内容
-   * @param description 描述（可选）
    */
   async addWordToCloudPlatform(
     platformId: string,
-    word: string,
-    description?: string
+    word: string
   ): Promise<SensitiveWord> {
     const localWords = await this.getCloudPlatformLocalWords(platformId)
     const newWord: SensitiveWord = {
       id: `local-${Date.now()}`,
       word: word.trim(),
-      description: description?.trim(),
       source: "local"
     }
     localWords.push(newWord)
@@ -698,6 +686,71 @@ class WordStorage {
    */
   async clearAllCloudPlatformLocalWords(): Promise<void> {
     await chrome.storage.local.remove(STORAGE_KEYS.CLOUD_PLATFORM_LOCAL_WORDS)
+  }
+
+  // ==================== 云端平台域名管理 ====================
+
+  private getLocalPlatformIdForCloud(cloudPlatformId: string): string {
+    return cloudPlatformId.replace(/^cloud-/, "")
+  }
+
+  async getCloudPlatformDomains(platformId: string): Promise<string[]> {
+    const localPlatformId = this.getLocalPlatformIdForCloud(platformId)
+    const library = await this.getLibrary()
+    const localPlatform = library.platforms.find(
+      (platform) => platform.id === localPlatformId
+    )
+
+    return localPlatform?.domains || []
+  }
+
+  async saveCloudPlatformDomains(
+    platformId: string,
+    domains: string[]
+  ): Promise<void> {
+    const localPlatformId = this.getLocalPlatformIdForCloud(platformId)
+    const library = await this.getLibrary()
+    const platformIndex = library.platforms.findIndex(
+      (platform) => platform.id === localPlatformId
+    )
+
+    if (platformIndex !== -1) {
+      library.platforms[platformIndex].domains = domains
+      await this.saveLibrary(library)
+    }
+  }
+
+  async addDomainToCloudPlatform(
+    platformId: string,
+    domain: string
+  ): Promise<boolean> {
+    if (!DomainMatcher.isValidDomain(domain)) {
+      return false
+    }
+
+    const domains = await this.getCloudPlatformDomains(platformId)
+    const normalizedDomain = DomainMatcher.formatDomain(domain)
+
+    if (domains.includes(normalizedDomain)) {
+      return false
+    }
+
+    domains.push(normalizedDomain)
+    await this.saveCloudPlatformDomains(platformId, domains)
+    return true
+  }
+
+  async removeDomainFromCloudPlatform(
+    platformId: string,
+    domain: string
+  ): Promise<void> {
+    const domains = await this.getCloudPlatformDomains(platformId)
+    const normalizedDomain = DomainMatcher.formatDomain(domain)
+    const filteredDomains = domains.filter(
+      (currentDomain) => currentDomain !== normalizedDomain
+    )
+
+    await this.saveCloudPlatformDomains(platformId, filteredDomains)
   }
 }
 

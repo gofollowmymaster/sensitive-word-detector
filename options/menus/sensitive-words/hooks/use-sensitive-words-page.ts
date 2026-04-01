@@ -1,0 +1,223 @@
+import { useCallback, useEffect, useMemo, useState } from "react"
+
+import type { Platform, SensitiveWord } from "~types"
+
+import { usePlatformActions } from "./use-platform-actions"
+import { useSensitiveWordsData } from "./use-sensitive-words-data"
+import { useWordActions } from "./use-word-actions"
+
+export function useSensitiveWordsPage() {
+  const [activeTab, setActiveTab] = useState("platform-management")
+  const [saveStatus, setSaveStatus] = useState("")
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [syncStatus, setSyncStatus] = useState("")
+  const [isDomainModalOpen, setIsDomainModalOpen] = useState(false)
+  const [modalPlatform, setModalPlatform] = useState<Platform | null>(null)
+
+  const {
+    platforms,
+    selectedPlatform,
+    setSelectedPlatform,
+    loading,
+    lastSyncTime,
+    cloudStats,
+    loadPlatforms,
+    loadCloudData,
+    reloadAll
+  } = useSensitiveWordsData()
+
+  const showSaveStatus = useCallback((message: string) => {
+    setSaveStatus(message)
+    window.setTimeout(() => setSaveStatus(""), 2000)
+  }, [])
+
+  const {
+    handleAddPlatform,
+    handleDeletePlatform,
+    handleAddDomains,
+    handleRemoveDomain,
+    handleReset
+  } = usePlatformActions({
+    selectedPlatform,
+    setSelectedPlatform,
+    reloadAll,
+    showSaveStatus
+  })
+
+  const {
+    wordModalState,
+    handleAddWord,
+    handleDeleteWord,
+    handleUpdateWord,
+    openCreateWordModal,
+    openEditWordModal,
+    closeWordModal
+  } = useWordActions({
+    reloadAll,
+    showSaveStatus
+  })
+
+  const handleManualSync = useCallback(async () => {
+    setIsSyncing(true)
+    setSyncStatus("正在同步云端词库...")
+
+    try {
+      const result = await chrome.runtime.sendMessage({ type: "MANUAL_SYNC_CLOUD" })
+
+      if (result.success) {
+        const platformDetails = result.platformResults
+          ?.filter((item: { success: boolean }) => item.success)
+          .map(
+            (item: { platform: string; added: number }) =>
+              `${item.platform}: ${item.added}个`
+          )
+          .join(", ")
+
+        setSyncStatus(`同步成功！${platformDetails || `共 ${result.added} 个词`}`)
+        await Promise.all([loadCloudData(), loadPlatforms()])
+        showSaveStatus("云端词库同步成功！")
+      } else {
+        const failedPlatforms = result.platformResults
+          ?.filter((item: { success: boolean }) => !item.success)
+          .map((item: { platform: string }) => item.platform)
+          .join(", ")
+
+        setSyncStatus(
+          failedPlatforms
+            ? `同步失败：${failedPlatforms} 平台同步失败`
+            : `同步失败：${result.message}`
+        )
+      }
+    } catch {
+      setSyncStatus("同步出错，请检查网络连接")
+    } finally {
+      setIsSyncing(false)
+      window.setTimeout(() => setSyncStatus(""), 5000)
+    }
+  }, [loadCloudData, loadPlatforms, showSaveStatus])
+
+  const formatSyncTime = useCallback((timestamp: number | null) => {
+    if (!timestamp) return "从未同步"
+
+    return new Date(timestamp).toLocaleString("zh-CN", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    })
+  }, [])
+
+  const getPlatformTypeText = useCallback((platform: Platform) => {
+    return platform.id.startsWith("cloud-") ? "云端平台" : "本地平台"
+  }, [])
+
+  const getWordSourceText = useCallback((word: SensitiveWord) => {
+    return word.source === "cloud"
+      ? `云端 (${word.supplierCode || "unknown"})`
+      : "本地添加"
+  }, [])
+
+  const openDomainModal = useCallback(
+    (platform: Platform) => {
+      const latestPlatform =
+        platforms.find((item) => item.id === platform.id) || platform
+      setModalPlatform(latestPlatform)
+      setIsDomainModalOpen(true)
+    },
+    [platforms]
+  )
+
+  const closeDomainModal = useCallback(() => {
+    setModalPlatform(null)
+    setIsDomainModalOpen(false)
+  }, [])
+
+  const currentPlatform = useMemo(() => {
+    return platforms.find((platform) => platform.id === selectedPlatform)
+  }, [platforms, selectedPlatform])
+
+  useEffect(() => {
+    const syncTabFromHash = () => {
+      if (typeof window === "undefined") {
+        setActiveTab("platform-management")
+        return
+      }
+
+      const [, query = ""] = (window.location.hash || "").split("?")
+      const params = new URLSearchParams(query)
+      const nextTab = params.get("tab")
+      const normalizedTab =
+        nextTab === "word-management"
+          ? "word-management"
+          : "platform-management"
+
+      setActiveTab(normalizedTab)
+
+      if (!params.get("tab")) {
+        const baseHash =
+          (window.location.hash || "#/sensitive-words").split("?")[0] ||
+          "#/sensitive-words"
+        params.set("tab", normalizedTab)
+        window.history.replaceState(null, "", `${baseHash}?${params.toString()}`)
+      }
+    }
+
+    syncTabFromHash()
+    window.addEventListener("hashchange", syncTabFromHash)
+
+    return () => {
+      window.removeEventListener("hashchange", syncTabFromHash)
+    }
+  }, [])
+
+  const handleTabChange = useCallback((nextTab: string) => {
+    const normalizedTab =
+      nextTab === "word-management" ? "word-management" : "platform-management"
+    setActiveTab(normalizedTab)
+
+    if (typeof window !== "undefined") {
+      const baseHash =
+        (window.location.hash || "#/sensitive-words").split("?")[0] ||
+        "#/sensitive-words"
+      const params = new URLSearchParams()
+      params.set("tab", normalizedTab)
+      window.location.hash = `${baseHash}?${params.toString()}`
+    }
+  }, [])
+
+  return {
+    activeTab,
+    platforms,
+    selectedPlatform,
+    setSelectedPlatform,
+    currentPlatform,
+    loading,
+    saveStatus,
+    lastSyncTime,
+    isSyncing,
+    syncStatus,
+    cloudStats,
+    wordModalState,
+    getPlatformTypeText,
+    getWordSourceText,
+    handleManualSync,
+    handleAddPlatform,
+    handleDeletePlatform,
+    handleAddWord,
+    handleDeleteWord,
+    handleUpdateWord,
+    openCreateWordModal,
+    openEditWordModal,
+    closeWordModal,
+    handleReset,
+    modalPlatform,
+    isDomainModalOpen,
+    openDomainModal,
+    closeDomainModal,
+    handleAddDomains,
+    handleRemoveDomain,
+    formatSyncTime,
+    handleTabChange
+  }
+}

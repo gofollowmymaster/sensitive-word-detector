@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   PANEL_COLLAPSED: "panel_collapsed",
   DETECTION_ENABLED: "detection_enabled",
   CLOUD_WORDS: "cloud_words",
+  LAST_SYNC_TIME: "last_sync_time",
   CLOUD_PLATFORM_LOCAL_WORDS: "cloud_platform_local_words",
   CURRENT_PLATFORM: "current_platform" // 当前选择的平台ID
 } as const
