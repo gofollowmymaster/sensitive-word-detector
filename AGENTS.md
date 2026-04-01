@@ -15,6 +15,12 @@ Use `pnpm`; the repo is locked with `pnpm-lock.yaml`.
 ## Coding Style & Naming Conventions
 Prettier is the enforced formatter, with 2-space indentation, double quotes, no semicolons, 80-character line width, and sorted imports via `@ianvs/prettier-plugin-sort-imports`. Prefer focused TypeScript modules and small React components. Use `camelCase` for variables and functions, `PascalCase` for React components and types, and `kebab-case` for folder names. Keep Plasmo entry files named by role, such as `popup/index.tsx` or `background/index.ts`.
 
+Frontend implementation should follow core design principles. Components, hooks, and methods must respect the Single Responsibility Principle: presentational components should focus on rendering, hooks should focus on state and behavior orchestration, and utility methods should stay pure and domain-focused. Favor the Open/Closed Principle when extending features: add new modules, compose behavior, or split responsibilities instead of continually inflating an existing file with unrelated concerns such as UI rendering, state management, data transformation, and protocol handling in one place.
+
+Single files must stay under 500 physical lines. If a component, hook, utility, or page grows beyond that limit, split or refactor it instead of working around the limit with comment folding or large helper blocks in the same file. Prefer splitting oversized files by `components`, `hooks`, `utils`, `types`, and `styles`. Large page containers should be broken into child components and aggregator hooks; large hooks should be split by data loading, actions, and derived state; large utility files should be divided by domain capability.
+
+Prefer UnoCSS for day-to-day styling. Keep UnoCSS usage concise: do not place more than 5 utility classes on the same element. If a single element needs more than 5 utility classes, extract the styling into a traditional Less class instead of continuing to stack atomic classes. Use UnoCSS for simple layout, spacing, color, and typography cases; use Less for complex stateful styling, deep nesting, reusable style blocks, or when utility class strings become too long to stay readable.
+
 ## Testing Guidelines
 There is no automated test suite configured yet. For now, validate changes with `pnpm build` and manual browser checks in the flows you changed, especially popup, options, and content highlighting behavior. When tests are added, place them near the feature or under `tests/`, and name them `*.test.ts` or `*.test.tsx`.
 
