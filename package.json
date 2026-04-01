@@ -5,9 +5,11 @@
   "description": "浏览器敏感词检测插件，支持多平台词库管理和页面内容高亮",
   "author": "Plasmo Corp. <foss@plasmo.com>",
   "scripts": {
-    "dev": "plasmo dev",
-    "build": "plasmo build",
-    "package": "plasmo package"
+    "uno:generate": "unocss \"popup/**/*.{ts,tsx}\" \"options/**/*.{ts,tsx}\" \"components/**/*.{ts,tsx}\" --out-file styles/uno.css",
+    "uno:watch": "unocss \"popup/**/*.{ts,tsx}\" \"options/**/*.{ts,tsx}\" \"components/**/*.{ts,tsx}\" --out-file styles/uno.css --watch",
+    "dev": "concurrently -k \"pnpm uno:watch\" \"plasmo dev\"",
+    "build": "pnpm uno:generate && plasmo build",
+    "package": "pnpm uno:generate && plasmo package"
   },
   "dependencies": {
     "@ant-design/icons": "^6.1.1",
@@ -22,8 +24,12 @@
     "@types/node": "20.11.5",
     "@types/react": "18.2.48",
     "@types/react-dom": "18.2.18",
+    "@unocss/cli": "^66.6.7",
+    "@unocss/preset-uno": "^66.6.7",
+    "concurrently": "^9.2.1",
     "prettier": "3.2.4",
-    "typescript": "5.3.3"
+    "typescript": "5.3.3",
+    "unocss": "^66.6.7"
   },
   "manifest": {
     "name": "敏感词检测器",

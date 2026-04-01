@@ -4,7 +4,6 @@ import { DomainModal } from "./components/domain-modal"
 import { PlatformManagementTab } from "./components/platform-management-tab"
 import { WordManagementTab } from "./components/word-management-tab"
 import { useSensitiveWordsPage } from "./hooks/use-sensitive-words-page"
-import styles from "./sensitive-words-page.module.css"
 
 export function SensitiveWordsPage() {
   const {
@@ -43,11 +42,11 @@ export function SensitiveWordsPage() {
   } = useSensitiveWordsPage()
 
   if (loading) {
-    return <Card className={styles.tabsCard} loading />
+    return <Card className="min-h-[520px]" loading />
   }
 
   return (
-    <div className={styles.page}>
+    <div className="flex flex-col gap-4">
       <div>
         <Space direction="vertical" size={8} style={{ display: "flex" }}>
           {saveStatus ? <Alert message={saveStatus} showIcon type="success" /> : null}
@@ -65,7 +64,7 @@ export function SensitiveWordsPage() {
         </Space>
       </div>
 
-      <Card className={styles.tabsCard}>
+      <Card className="min-h-[520px]">
         <Tabs
           activeKey={activeTab}
           onChange={handleTabChange}

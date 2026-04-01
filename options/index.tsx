@@ -1,4 +1,5 @@
 import "antd/dist/reset.css"
+import "../styles/uno.css"
 
 import { useEffect, useMemo, useState } from "react"
 

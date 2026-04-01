@@ -1,9 +1,9 @@
+import "../styles/uno.css"
+
 import { useEffect, useState } from "react"
 
 import { wordStorage } from "~storage/word-storage"
 import type { Platform } from "~types"
-
-import styles from "./styles.module.css"
 
 export default function Popup() {
   const [platforms, setPlatforms] = useState<Platform[]>([])
@@ -132,18 +132,29 @@ export default function Popup() {
 
   if (loading) {
     return (
-      <div className={styles.container}>
-        <div className={styles.loading}>加载中...</div>
+      <div
+        className="w-[320px] min-h-[180px] text-[14px] leading-[1.5] [font-family:-apple-system,BlinkMacSystemFont,'Segoe_UI',Roboto,sans-serif]"
+        style={{ backgroundColor: "#fafafa", color: "#262626" }}>
+        <div className="p-10 text-center" style={{ color: "#8c8c8c" }}>
+          加载中...
+        </div>
       </div>
     )
   }
 
   return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <h2 className={styles.title}>敏感词检测器</h2>
+    <div
+      className="w-[320px] min-h-[180px] text-[14px] leading-[1.5] [font-family:-apple-system,BlinkMacSystemFont,'Segoe_UI',Roboto,sans-serif]"
+      style={{ backgroundColor: "#fafafa", color: "#262626" }}>
+      <div
+        className="flex items-center justify-between border-b p-4"
+        style={{ backgroundColor: "#fff", borderColor: "#e8e8e8" }}>
+        <h2 className="m-0 text-[16px] font-600" style={{ color: "#262626" }}>
+          文案检测器
+        </h2>
         <button
-          className={styles.settingsIcon}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border-none bg-transparent transition-all duration-200 hover:bg-[#f0f0f0] hover:text-[#262626]"
+          style={{ color: "#8c8c8c" }}
           onClick={openOptionsPage}
           title="词库管理">
           <svg
@@ -161,40 +172,71 @@ export default function Popup() {
         </button>
       </div>
 
-      <div className={styles.section}>
+      <div className="p-4">
         {/* 检测开关 */}
-        <div className={styles.switchWrapper}>
-          <span className={styles.switchLabel}>启用检测</span>
-          <label className={styles.switch}>
+        <div
+          className="mb-5 flex items-center justify-between rounded-[8px] border p-3"
+          style={{ backgroundColor: "#fff", borderColor: "#e8e8e8" }}>
+          <span className="text-[14px] font-500" style={{ color: "#262626" }}>
+            启用检测
+          </span>
+          <label className="relative inline-block h-[24px] w-[44px]">
             <input
               type="checkbox"
               checked={detectionEnabled}
               onChange={handleToggleDetection}
-              className={styles.switchInput}
+              className="h-0 w-0 opacity-0"
             />
             <span
-              className={`${styles.switchSlider} ${detectionEnabled ? styles.switchChecked : ""}`}></span>
+              className={`absolute inset-0 cursor-pointer rounded-[24px] transition-all duration-300 after:absolute after:bottom-[3px] after:left-[3px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.2)] after:transition-transform after:duration-300 after:content-[''] ${
+                detectionEnabled ? "after:translate-x-[20px]" : ""
+              }`}
+              style={{
+                backgroundColor: detectionEnabled ? "#1890ff" : "#d9d9d9"
+              }}></span>
           </label>
         </div>
 
         {/* 平台选择 */}
         <div
-          className={`${styles.platformSection} ${!detectionEnabled ? styles.disabled : ""}`}>
-          <h3 className={styles.sectionTitle}>选择检测平台</h3>
+          className={`transition-opacity duration-300 ${
+            !detectionEnabled ? "pointer-events-none opacity-50" : ""
+          }`}>
+          <h3
+            className="mb-3 mt-0 text-[14px] font-600"
+            style={{ color: "#262626" }}>
+            选择检测平台
+          </h3>
           {platforms.length === 0 ? (
-            <div className={styles.empty}>
-              <p>暂无平台</p>
-              <button className={styles.linkBtn} onClick={openOptionsPage}>
+            <div
+              className="rounded-[6px] border border-dashed px-6 py-6 text-center"
+              style={{
+                backgroundColor: "#fff",
+                borderColor: "#d9d9d9",
+                color: "#8c8c8c"
+              }}>
+              <p className="mb-3 mt-0">暂无平台</p>
+              <button
+                className="cursor-pointer rounded-[4px] border bg-transparent px-4 py-2 text-[13px] transition-all duration-200 hover:bg-[#e6f7ff]"
+                style={{ borderColor: "#1890ff", color: "#1890ff" }}
+                onClick={openOptionsPage}>
                 前往后台页面添加平台
               </button>
             </div>
           ) : (
-            <div className={styles.selectWrapper}>
+            <div className="flex flex-col gap-3">
               <select
-                className={styles.select}
+                className="w-full appearance-none rounded-[6px] border bg-white bg-no-repeat px-3 py-[10px] pr-8 text-[14px] outline-none transition-colors duration-200 hover:border-[#40a9ff] focus:border-[#1890ff] disabled:cursor-not-allowed"
                 value={selectedPlatform}
                 onChange={(e) => handleSelectChange(e.target.value)}
-                disabled={!detectionEnabled}>
+                disabled={!detectionEnabled}
+                style={{
+                  borderColor: "#d9d9d9",
+                  backgroundColor: "#fff",
+                  backgroundImage:
+                    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238c8c8c' d='M6 8L1 3h10z'/%3E%3C/svg%3E\")",
+                  backgroundPosition: "right 12px center"
+                }}>
                 <option value="">-- 请选择平台 --</option>
                 {platforms.map((platform) => (
                   <option key={platform.id} value={platform.id}>
@@ -204,8 +246,15 @@ export default function Popup() {
                 ))}
               </select>
               {selectedPlatform && detectionEnabled && (
-                <div className={styles.platformInfo}>
-                  <span className={styles.wordCount}>
+                <div
+                  className="flex items-center rounded-[4px] border px-3 py-2"
+                  style={{
+                    backgroundColor: "#e6f7ff",
+                    borderColor: "#91d5ff"
+                  }}>
+                  <span
+                    className="text-[13px] font-500"
+                    style={{ color: "#1890ff" }}>
                     当前平台共 {wordCount} 个敏感词
                   </span>
                 </div>
@@ -215,8 +264,10 @@ export default function Popup() {
         </div>
       </div>
 
-      <div className={styles.footer}>
-        <p className={styles.tip}>
+      <div
+        className="border-t bg-white px-4 py-3"
+        style={{ backgroundColor: "#fff", borderColor: "#e8e8e8" }}>
+        <p className="m-0 text-center text-[12px]" style={{ color: "#8c8c8c" }}>
           {detectionEnabled
             ? "选择平台后，插件会自动检测页面中的敏感词并高亮显示"
             : "检测已暂停，开启后将继续检测"}

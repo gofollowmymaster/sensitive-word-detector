@@ -1,9 +1,0 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.tabsCard {
-  min-height: 520px;
-}
