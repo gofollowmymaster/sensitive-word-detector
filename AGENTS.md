@@ -23,6 +23,8 @@ Prefer UnoCSS for day-to-day styling, primarily as inline utility classes writte
 
 Keep UnoCSS readable, but do not enforce an overly strict class-count rule. A small group of inline utility classes is preferred over prematurely extracting styles. When utility strings become hard to read or maintain, first consider simplifying the markup or splitting responsibilities. Use Less for cases that are genuinely a better fit for traditional styling, such as deep nesting, complex pseudo states, repeated style blocks, or third-party component overrides.
 
+This project already uses `antd` and `@ant-design/icons`. Prefer existing Ant Design components for common UI building blocks such as forms, tables, tabs, cards, modals, alerts, buttons, and icons instead of re-implementing them from scratch. Build custom wrappers only when there is a clear domain-specific need, and keep those wrappers thin so they do not hide standard Ant Design behavior unnecessarily.
+
 ## Testing Guidelines
 There is no automated test suite configured yet. For now, validate changes with `pnpm build` and manual browser checks in the flows you changed, especially popup, options, and content highlighting behavior. When tests are added, place them near the feature or under `tests/`, and name them `*.test.ts` or `*.test.tsx`.
 
