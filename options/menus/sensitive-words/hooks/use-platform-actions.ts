@@ -16,9 +16,14 @@ export function usePlatformActions({
   showSaveStatus
 }: UsePlatformActionsProps) {
   const handleAddPlatform = useCallback(
-    async (name: string) => {
+    async (name: string, domains: string[] = []) => {
       if (!name.trim()) return
-      await wordStorage.addPlatform(name.trim())
+      const platform = await wordStorage.addPlatform(name.trim())
+
+      if (domains.length) {
+        await wordStorage.updatePlatformDomains(platform.id, domains)
+      }
+
       await reloadAll()
       showSaveStatus("平台添加成功！")
     },

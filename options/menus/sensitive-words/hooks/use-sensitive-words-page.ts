@@ -1,3 +1,4 @@
+import { message } from "antd"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import type { Platform, SensitiveWord } from "~types"
@@ -10,7 +11,6 @@ export function useSensitiveWordsPage() {
   const [activeTab, setActiveTab] = useState("platform-management")
   const [saveStatus, setSaveStatus] = useState("")
   const [isSyncing, setIsSyncing] = useState(false)
-  const [syncStatus, setSyncStatus] = useState("")
   const [isDomainModalOpen, setIsDomainModalOpen] = useState(false)
   const [modalPlatform, setModalPlatform] = useState<Platform | null>(null)
 
@@ -59,7 +59,13 @@ export function useSensitiveWordsPage() {
 
   const handleManualSync = useCallback(async () => {
     setIsSyncing(true)
-    setSyncStatus("正在同步云端词库...")
+    const messageKey = "manual-cloud-sync"
+    message.open({
+      key: messageKey,
+      type: "loading",
+      content: "正在同步云端词库...",
+      duration: 0
+    })
 
     try {
       const result = await chrome.runtime.sendMessage({ type: "MANUAL_SYNC_CLOUD" })
@@ -73,7 +79,10 @@ export function useSensitiveWordsPage() {
           )
           .join(", ")
 
-        setSyncStatus(`同步成功！${platformDetails || `共 ${result.added} 个词`}`)
+        message.success({
+          key: messageKey,
+          content: `同步成功！${platformDetails || `共 ${result.added} 个词`}`
+        })
         await Promise.all([loadCloudData(), loadPlatforms()])
         showSaveStatus("云端词库同步成功！")
       } else {
@@ -82,17 +91,20 @@ export function useSensitiveWordsPage() {
           .map((item: { platform: string }) => item.platform)
           .join(", ")
 
-        setSyncStatus(
-          failedPlatforms
+        message.error({
+          key: messageKey,
+          content: failedPlatforms
             ? `同步失败：${failedPlatforms} 平台同步失败`
             : `同步失败：${result.message}`
-        )
+        })
       }
     } catch {
-      setSyncStatus("同步出错，请检查网络连接")
+      message.error({
+        key: messageKey,
+        content: "同步出错，请检查网络连接"
+      })
     } finally {
       setIsSyncing(false)
-      window.setTimeout(() => setSyncStatus(""), 5000)
     }
   }, [loadCloudData, loadPlatforms, showSaveStatus])
 
@@ -196,7 +208,6 @@ export function useSensitiveWordsPage() {
     saveStatus,
     lastSyncTime,
     isSyncing,
-    syncStatus,
     cloudStats,
     wordModalState,
     getPlatformTypeText,

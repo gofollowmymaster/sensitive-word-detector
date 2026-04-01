@@ -15,8 +15,6 @@ export function SensitiveWordsPage() {
     saveStatus,
     lastSyncTime,
     isSyncing,
-    syncStatus,
-    cloudStats,
     wordModalState,
     getPlatformTypeText,
     getWordSourceText,
@@ -50,17 +48,6 @@ export function SensitiveWordsPage() {
       <div>
         <Space direction="vertical" size={8} style={{ display: "flex" }}>
           {saveStatus ? <Alert message={saveStatus} showIcon type="success" /> : null}
-          {syncStatus && activeTab === "word-management" ? (
-            <Alert
-              message={syncStatus}
-              showIcon
-              type={
-                syncStatus.includes("失败") || syncStatus.includes("出错")
-                  ? "error"
-                  : "success"
-              }
-            />
-          ) : null}
         </Space>
       </div>
 
@@ -75,10 +62,8 @@ export function SensitiveWordsPage() {
               children: (
                 <PlatformManagementTab
                   platforms={platforms}
-                  cloudStats={cloudStats}
                   lastSyncTime={lastSyncTime}
                   isSyncing={isSyncing}
-                  syncStatus={syncStatus}
                   formatSyncTime={formatSyncTime}
                   onSync={handleManualSync}
                   onAddPlatform={handleAddPlatform}
