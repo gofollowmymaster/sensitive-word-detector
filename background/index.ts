@@ -83,10 +83,9 @@ async function notifyTabPlatformChange(tabId: number): Promise<void> {
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === "install") {
-    const library = await wordStorage.getLibrary()
-    if (library.platforms.length === 0) {
-      await wordStorage.resetToDefault()
-    }
+    await setCurrentPlatformId(null)
+    currentMatchingPlatform = null
+    await wordStorage.resetToDefault()
     await wordStorage.syncCloudWords()
   }
   if (details.reason === "update") {

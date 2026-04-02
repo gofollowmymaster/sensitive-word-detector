@@ -118,41 +118,39 @@ export function PlatformManagementTab({
   return (
     <Space direction="vertical" size={16} style={{ display: "flex" }}>
       <Card>
-        <Space
-          align="start"
-          direction="vertical"
-          size={16}
-          style={{ display: "flex" }}>
-          <Space
-            align="start"
-            style={{ justifyContent: "space-between", width: "100%" }}>
-            <div>
-              <Typography.Title level={4} style={{ margin: 0 }}>
-                云端同步
-              </Typography.Title>
-              <Typography.Text type="secondary">
-                上次同步：{formatSyncTime(lastSyncTime)}
-              </Typography.Text>
-            </div>
-            <Space>
-              <Button
-                icon={<ReloadOutlined />}
-                loading={isSyncing}
-                onClick={onSync}
-                type="primary">
-                {isSyncing ? "同步中..." : "手动同步云端词库"}
-              </Button>
-              <Popconfirm
-                title="重置默认词库"
-                description="所有自定义修改都会丢失，确认继续吗？"
-                okText="重置"
-                cancelText="取消"
-                onConfirm={() => onReset()}>
-                <Button danger>重置默认词库</Button>
-              </Popconfirm>
-            </Space>
+        <div
+          style={{
+            alignItems: "flex-start",
+            display: "flex",
+            justifyContent: "space-between",
+            width: "100%"
+          }}>
+          <div>
+            <Typography.Title level={4} style={{ margin: 0 }}>
+              云端同步
+            </Typography.Title>
+            <Typography.Text type="secondary">
+              上次同步：{formatSyncTime(lastSyncTime)}
+            </Typography.Text>
+          </div>
+          <Space>
+            <Button
+              icon={<ReloadOutlined />}
+              loading={isSyncing}
+              onClick={onSync}
+              type="primary">
+              {isSyncing ? "同步中..." : "手动同步云端词库"}
+            </Button>
+            <Popconfirm
+              title="重置默认词库"
+              description="所有自定义修改都会丢失，确认继续吗？"
+              okText="重置"
+              cancelText="取消"
+              onConfirm={() => onReset()}>
+              <Button danger>重置默认词库</Button>
+            </Popconfirm>
           </Space>
-        </Space>
+        </div>
       </Card>
 
       <Card

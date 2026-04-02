@@ -1,6 +1,7 @@
 export interface SensitiveWord {
   id: string
   word: string
+  enabled?: boolean
   source?: "cloud" | "local"
   cloudId?: string
   supplierCode?: string
@@ -116,3 +117,13 @@ export interface AplusResponsePresetWords {
   message: string
   body: PresetWordsResponse
 }
+
+export type {
+  ApiDetectedWord,
+  ApiDetectionResult,
+  ApiInterceptorMessage,
+  ApiInterceptorPayload,
+  ApiRequestInfo,
+  ApiResponseInfo,
+  DetectionLocation
+} from "./api-detection"

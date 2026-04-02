@@ -5,6 +5,7 @@ import {
   Popconfirm,
   Select,
   Space,
+  Switch,
   Table,
   Tag,
   Typography
@@ -29,6 +30,11 @@ interface WordManagementTabProps {
   onSelectPlatform: (platformId: string) => void
   onAddWord: (platformId: string, word: string) => void | Promise<void>
   onUpdateWord: (platformId: string, wordId: string, newWord: string) => void | Promise<void>
+  onToggleWordEnabled: (
+    platformId: string,
+    wordId: string,
+    enabled: boolean
+  ) => void | Promise<void>
   onDeleteWord: (platformId: string, wordId: string) => void | Promise<void>
   onOpenCreate: () => void
   onOpenEdit: (word: SensitiveWord) => void
@@ -45,6 +51,7 @@ export function WordManagementTab({
   onSelectPlatform,
   onAddWord,
   onUpdateWord,
+  onToggleWordEnabled,
   onDeleteWord,
   onOpenCreate,
   onOpenEdit,
@@ -70,6 +77,22 @@ export function WordManagementTab({
           <Tag color={word.source === "cloud" ? "blue" : "default"}>
             {getWordSourceText(word)}
           </Tag>
+        )
+      },
+      {
+        title: "状态",
+        key: "enabled",
+        width: 120,
+        render: (_, word) => (
+          <Switch
+            checked={word.enabled !== false}
+            checkedChildren="启用"
+            unCheckedChildren="禁用"
+            onChange={(checked) =>
+              currentPlatform &&
+              onToggleWordEnabled(currentPlatform.id, word.id, checked)
+            }
+          />
         )
       },
       {
@@ -101,6 +124,7 @@ export function WordManagementTab({
     [
       getWordSourceText,
       onDeleteWord,
+      onToggleWordEnabled,
       currentPlatform,
       onOpenEdit
     ]

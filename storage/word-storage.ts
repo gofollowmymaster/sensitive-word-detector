@@ -20,8 +20,13 @@ class WordStorage {
     return {
       ...word,
       id: word.id || `migrated-${Date.now()}`,
-      word: word.word || word.keyword || ""
+      word: word.word || word.keyword || "",
+      enabled: word.enabled ?? true
     }
+  }
+
+  private isWordEnabled(word: SensitiveWord): boolean {
+    return word.enabled ?? true
   }
 
   private normalizePlatform(
@@ -145,6 +150,7 @@ class WordStorage {
     const newWord: SensitiveWord = {
       id: Date.now().toString(),
       word,
+      enabled: true,
       source: "local"
     }
     platform.words.push(newWord)
@@ -182,6 +188,30 @@ class WordStorage {
       throw new Error("Platform not found")
     }
     platform.words = platform.words.filter((w) => w.id !== wordId)
+    await this.saveLibrary(library)
+  }
+
+  async toggleWordEnabled(
+    platformId: string,
+    wordId: string,
+    enabled: boolean
+  ): Promise<void> {
+    const library = await this.getLibrary()
+    const platform = library.platforms.find((p) => p.id === platformId)
+    if (!platform) {
+      throw new Error("Platform not found")
+    }
+
+    const index = platform.words.findIndex((word) => word.id === wordId)
+    if (index === -1) {
+      throw new Error("Word not found")
+    }
+
+    platform.words[index] = {
+      ...platform.words[index],
+      enabled
+    }
+
     await this.saveLibrary(library)
   }
 
@@ -246,6 +276,10 @@ class WordStorage {
       []
     for (const platform of platforms) {
       for (const word of platform.words) {
+        if (!this.isWordEnabled(word)) {
+          continue
+        }
+
         words.push({
           word: word.word,
           platformId: platform.id,
@@ -286,6 +320,10 @@ class WordStorage {
     const words: { word: string; platformId: string; platformName: string }[] =
       []
     for (const word of firstMatchingPlatform.words) {
+      if (!this.isWordEnabled(word)) {
+        continue
+      }
+
       words.push({
         word: word.word,
         platformId: firstMatchingPlatform.id,
@@ -505,29 +543,41 @@ class WordStorage {
       )
 
       const platformId = `cloud-${supplierCode}`
+      const localEntries = cloudPlatformLocalWords[platformId] || []
+      const cloudWordOverrides = new Map(
+        localEntries
+          .filter((word) => word.cloudId)
+          .map((word) => [word.cloudId as string, this.normalizeSensitiveWord(word)])
+      )
+
       const cloudPlatform: Platform = {
         id: platformId,
         name: this.getSupplierDisplayName(supplierCode),
         enabled: existingLocalPlatform?.enabled || false,
-        words: words.map((w) => ({
-          id: `cloud-${w.id}`,
-          word:
-            w.keyword ||
-            (w as CloudWord & { word?: string; text?: string; name?: string })
-              .word ||
-            (w as CloudWord & { text?: string }).text ||
-            (w as CloudWord & { name?: string }).name ||
-            "",
-          source: "cloud" as const,
-          cloudId: w.id,
-          supplierCode: w.supplierCode || supplierCode
-        })),
+        words: words.map((w) => {
+          const override = cloudWordOverrides.get(w.id)
+
+          return {
+            id: `cloud-${w.id}`,
+            word:
+              w.keyword ||
+              (w as CloudWord & { word?: string; text?: string; name?: string })
+                .word ||
+              (w as CloudWord & { text?: string }).text ||
+              (w as CloudWord & { name?: string }).name ||
+              "",
+            source: "cloud" as const,
+            cloudId: w.id,
+            supplierCode: w.supplierCode || supplierCode,
+            enabled: override?.enabled ?? true
+          }
+        }),
         // 添加云端平台的域名绑定（从本地平台的 domains 字段读取）
         domains: existingLocalPlatform?.domains || []
       }
 
       // 合并该云端平台的本地扩展词
-      const localExtendedWords = cloudPlatformLocalWords[platformId] || []
+      const localExtendedWords = localEntries.filter((word) => !word.cloudId)
       cloudPlatform.words.push(...localExtendedWords)
 
       // 合并本地该平台的词（如果有）
@@ -715,6 +765,7 @@ class WordStorage {
     const newWord: SensitiveWord = {
       id: `local-${Date.now()}`,
       word: word.trim(),
+      enabled: true,
       source: "local"
     }
     localWords.push(newWord)
@@ -753,6 +804,42 @@ class WordStorage {
     const localWords = await this.getCloudPlatformLocalWords(platformId)
     const filteredWords = localWords.filter((w) => w.id !== wordId)
     await this.saveCloudPlatformLocalWords(platformId, filteredWords)
+  }
+
+  async toggleWordEnabledInCloudPlatform(
+    platformId: string,
+    wordId: string,
+    enabled: boolean
+  ): Promise<void> {
+    const localWords = await this.getCloudPlatformLocalWords(platformId)
+    const cloudId = wordId.replace(/^cloud-/, "")
+    const index = localWords.findIndex(
+      (word) => word.id === wordId || word.cloudId === cloudId
+    )
+
+    if (index !== -1) {
+      localWords[index] = {
+        ...localWords[index],
+        enabled
+      }
+
+      await this.saveCloudPlatformLocalWords(platformId, localWords)
+      return
+    }
+
+    if (!wordId.startsWith("cloud-")) {
+      throw new Error("Word not found")
+    }
+
+    localWords.push({
+      id: `override-${cloudId}`,
+      word: "",
+      cloudId,
+      enabled,
+      source: "cloud"
+    })
+
+    await this.saveCloudPlatformLocalWords(platformId, localWords)
   }
 
   /**

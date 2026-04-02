@@ -30,7 +30,6 @@ export function useSensitiveWordsPage() {
     setSaveStatus(message)
     window.setTimeout(() => setSaveStatus(""), 2000)
   }, [])
-
   const {
     handleAddPlatform,
     handleDeletePlatform,
@@ -49,6 +48,7 @@ export function useSensitiveWordsPage() {
     handleAddWord,
     handleDeleteWord,
     handleUpdateWord,
+    handleToggleWordEnabled,
     openCreateWordModal,
     openEditWordModal,
     closeWordModal
@@ -68,7 +68,9 @@ export function useSensitiveWordsPage() {
     })
 
     try {
-      const result = await chrome.runtime.sendMessage({ type: "MANUAL_SYNC_CLOUD" })
+      const result = await chrome.runtime.sendMessage({
+        type: "MANUAL_SYNC_CLOUD"
+      })
 
       if (result.success) {
         const platformDetails = result.platformResults
@@ -84,7 +86,6 @@ export function useSensitiveWordsPage() {
           content: `同步成功！${platformDetails || `共 ${result.added} 个词`}`
         })
         await Promise.all([loadCloudData(), loadPlatforms()])
-        showSaveStatus("云端词库同步成功！")
       } else {
         const failedPlatforms = result.platformResults
           ?.filter((item: { success: boolean }) => !item.success)
@@ -106,7 +107,7 @@ export function useSensitiveWordsPage() {
     } finally {
       setIsSyncing(false)
     }
-  }, [loadCloudData, loadPlatforms, showSaveStatus])
+  }, [loadCloudData, loadPlatforms])
 
   const formatSyncTime = useCallback((timestamp: number | null) => {
     if (!timestamp) return "从未同步"
@@ -171,7 +172,11 @@ export function useSensitiveWordsPage() {
           (window.location.hash || "#/sensitive-words").split("?")[0] ||
           "#/sensitive-words"
         params.set("tab", normalizedTab)
-        window.history.replaceState(null, "", `${baseHash}?${params.toString()}`)
+        window.history.replaceState(
+          null,
+          "",
+          `${baseHash}?${params.toString()}`
+        )
       }
     }
 
@@ -218,6 +223,7 @@ export function useSensitiveWordsPage() {
     handleAddWord,
     handleDeleteWord,
     handleUpdateWord,
+    handleToggleWordEnabled,
     openCreateWordModal,
     openEditWordModal,
     closeWordModal,

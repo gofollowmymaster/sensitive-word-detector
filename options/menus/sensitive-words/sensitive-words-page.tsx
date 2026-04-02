@@ -25,6 +25,7 @@ export function SensitiveWordsPage() {
     handleAddWord,
     handleDeleteWord,
     handleUpdateWord,
+    handleToggleWordEnabled,
     openCreateWordModal,
     openEditWordModal,
     closeWordModal,
@@ -44,10 +45,12 @@ export function SensitiveWordsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col  ">
       <div>
         <Space direction="vertical" size={8} style={{ display: "flex" }}>
-          {saveStatus ? <Alert message={saveStatus} showIcon type="success" /> : null}
+          {saveStatus ? (
+            <Alert message={saveStatus} showIcon type="success" />
+          ) : null}
         </Space>
       </div>
 
@@ -87,12 +90,14 @@ export function SensitiveWordsPage() {
                   onSelectPlatform={setSelectedPlatform}
                   onAddWord={handleAddWord}
                   onUpdateWord={handleUpdateWord}
+                  onToggleWordEnabled={handleToggleWordEnabled}
                   onDeleteWord={handleDeleteWord}
                   onOpenCreate={() =>
                     currentPlatform && openCreateWordModal(currentPlatform.id)
                   }
                   onOpenEdit={(word) =>
-                    currentPlatform && openEditWordModal(currentPlatform.id, word)
+                    currentPlatform &&
+                    openEditWordModal(currentPlatform.id, word)
                   }
                   onCloseWordModal={closeWordModal}
                 />

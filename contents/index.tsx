@@ -1,5 +1,6 @@
 import type { PlasmoCSConfig, PlasmoGetShadowHostId } from "plasmo"
 
+import { startApiDetection } from "./api-detection-engine"
 import { FloatingPanel } from "./components/FloatingPanel"
 import { startDetection } from "./detection-engine"
 
@@ -11,6 +12,7 @@ export const getShadowHostId: PlasmoGetShadowHostId = () =>
   "sensitive-word-panel"
 
 startDetection()
+startApiDetection()
 
 export default function ContentPage() {
   return <FloatingPanel />

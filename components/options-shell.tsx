@@ -40,13 +40,13 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
   )
 
   return (
-    <div className='min-h-screen bg-[radial-gradient(circle_at_top_left,_#dbeafe_0,_transparent_28%),linear-gradient(180deg,_#f8fafc_0%,_#eef2ff_100%)] p-3 [font-family:"SF_Pro_Text","PingFang_SC","Helvetica_Neue",sans-serif] max-[980px]:p-2'>
-      <Layout className="mx-auto min-h-[calc(100vh-24px)] max-w-[1320px] gap-3 !bg-transparent max-[980px]:min-h-[calc(100vh-16px)] max-[980px]:gap-2">
+    <div className='h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,_#dbeafe_0,_transparent_28%),linear-gradient(180deg,_#f8fafc_0%,_#eef2ff_100%)] p-3 [font-family:"SF_Pro_Text","PingFang_SC","Helvetica_Neue",sans-serif] max-[980px]:p-2'>
+      <Layout className="mx-auto h-[calc(100vh-24px)] max-w-[1320px] gap-3 overflow-hidden !bg-transparent max-[980px]:h-[calc(100vh-16px)] max-[980px]:gap-2">
         <Layout.Sider
           breakpoint="lg"
           collapsed={collapsed}
           collapsedWidth={68}
-          className={`options-sidebar sticky top-3 h-[calc(100vh-24px)] self-start overflow-hidden !bg-transparent !max-w-[228px] !min-w-[228px] !w-[228px] flex-[0_0_auto] ${
+          className={`options-sidebar sticky top-3 h-[calc(100vh-24px)] self-start overflow-hidden !bg-transparent !max-w-[228px] !min-w-[228px] !w-[228px] flex-[0_0_auto] max-[980px]:top-2 max-[980px]:h-[calc(100vh-16px)] ${
             collapsed ? "!max-w-[68px] !min-w-[68px] !w-[68px]" : ""
           }`}
           trigger={null}
@@ -94,8 +94,8 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
             />
           </div>
         </Layout.Sider>
-        <Layout.Content className="min-w-0 flex-[1_1_auto] max-[980px]:min-w-full">
-          <div className="min-h-[calc(100vh-24px)] max-[980px]:min-h-auto">
+        <Layout.Content className="min-w-0 flex-[1_1_auto] overflow-hidden max-[980px]:min-w-full">
+          <div className="h-full overflow-y-auto overflow-x-hidden pr-1">
             {children}
           </div>
         </Layout.Content>

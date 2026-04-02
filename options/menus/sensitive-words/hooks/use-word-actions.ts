@@ -1,3 +1,4 @@
+import { message } from "antd"
 import { useCallback, useState } from "react"
 
 import { wordStorage } from "~storage/word-storage"
@@ -30,9 +31,9 @@ export function useWordActions({
 
       setWordModalState(null)
       await reloadAll()
-      showSaveStatus("敏感词添加成功！")
+      message.success("敏感词添加成功！")
     },
-    [reloadAll, showSaveStatus]
+    [reloadAll]
   )
 
   const handleDeleteWord = useCallback(
@@ -44,9 +45,9 @@ export function useWordActions({
       }
 
       await reloadAll()
-      showSaveStatus("敏感词删除成功！")
+      message.success("敏感词删除成功！")
     },
-    [reloadAll, showSaveStatus]
+    [reloadAll]
   )
 
   const handleUpdateWord = useCallback(
@@ -68,6 +69,23 @@ export function useWordActions({
       showSaveStatus("敏感词修改成功！")
     },
     [reloadAll, showSaveStatus]
+  )
+
+  const handleToggleWordEnabled = useCallback(
+    async (platformId: string, wordId: string, enabled: boolean) => {
+      if (platformId.startsWith("cloud-")) {
+        await wordStorage.toggleWordEnabledInCloudPlatform(
+          platformId,
+          wordId,
+          enabled
+        )
+      } else {
+        await wordStorage.toggleWordEnabled(platformId, wordId, enabled)
+      }
+
+      await reloadAll()
+    },
+    [reloadAll]
   )
 
   const openCreateWordModal = useCallback((platformId: string) => {
@@ -97,6 +115,7 @@ export function useWordActions({
     handleAddWord,
     handleDeleteWord,
     handleUpdateWord,
+    handleToggleWordEnabled,
     openCreateWordModal,
     openEditWordModal,
     closeWordModal
