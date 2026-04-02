@@ -56,7 +56,11 @@ export function WordManagementTab({
         title: "敏感词",
         dataIndex: "word",
         key: "word",
-        render: (_, word) => <Typography.Text strong>{word.word}</Typography.Text>
+        render: (_, word) => (
+          <Typography.Text strong>
+            {word.word || (word as SensitiveWord & { keyword?: string }).keyword || "-"}
+          </Typography.Text>
+        )
       },
       {
         title: "来源",

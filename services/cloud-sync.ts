@@ -2,7 +2,8 @@ import { API_CONFIG } from "~constants"
 import type {
   AplusResponsePresetWords,
   CloudWord,
-  PresetPlatformData
+  PresetPlatformData,
+  PresetWordItem
 } from "~types"
 
 import { httpClient } from "./http-client"
@@ -60,13 +61,39 @@ async function syncAllPlatforms(): Promise<SyncAllPlatformsResult> {
 function transformPlatformData(platform: PresetPlatformData): PlatformResult {
   return {
     platform: platform.id,
-    words: platform.words.map((word) => ({
-      id: word.id,
-      keyword: word.keyword,
-      supplierCode: word.supplierCode,
-      type: word.type
-    })),
+    words: platform.words
+      .map((word, index) => normalizePresetWordItem(word, platform.id, index))
+      .filter((word) => Boolean(word.keyword)),
     success: true
+  }
+}
+
+function normalizePresetWordItem(
+  word: string | PresetWordItem,
+  platformId: string,
+  index: number
+): CloudWord {
+  if (typeof word === "string") {
+    return {
+      id: `${platformId}-${index}`,
+      keyword: word.trim(),
+      supplierCode: platformId,
+      type: []
+    }
+  }
+
+  const rawWord = word as PresetWordItem & {
+    word?: string
+    text?: string
+    name?: string
+  }
+
+  return {
+    id: rawWord.id || `${platformId}-${index}`,
+    keyword:
+      rawWord.keyword || rawWord.word || rawWord.text || rawWord.name || "",
+    supplierCode: rawWord.supplierCode || platformId,
+    type: rawWord.type || []
   }
 }
 

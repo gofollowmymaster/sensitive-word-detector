@@ -14,6 +14,45 @@ import { DomainMatcher } from "~utils/domain-matcher"
 class WordStorage {
   // ==================== 原有方法 ====================
 
+  private normalizeSensitiveWord(
+    word: Partial<SensitiveWord> & { keyword?: string }
+  ): SensitiveWord {
+    return {
+      ...word,
+      id: word.id || `migrated-${Date.now()}`,
+      word: word.word || word.keyword || ""
+    }
+  }
+
+  private normalizePlatform(
+    platform: Omit<Platform, "words"> & {
+      words?: Array<Partial<SensitiveWord> & { keyword?: string }>
+    }
+  ): Platform {
+    return {
+      ...platform,
+      words: (platform.words || []).map((word) =>
+        this.normalizeSensitiveWord(word)
+      )
+    }
+  }
+
+  private normalizeCloudWord(
+    word: Partial<CloudWord> & {
+      word?: string
+      text?: string
+      name?: string
+    }
+  ): CloudWord {
+    return {
+      ...word,
+      id: word.id || `cloud-${Date.now()}`,
+      keyword: word.keyword || word.word || word.text || word.name || "",
+      supplierCode: word.supplierCode || "unknown",
+      type: word.type || []
+    }
+  }
+
   async getLibrary(): Promise<WordLibrary> {
     const result = await chrome.storage.local.get(STORAGE_KEYS.WORD_LIBRARY)
     const storedLibrary = result[STORAGE_KEYS.WORD_LIBRARY] as
@@ -24,20 +63,29 @@ class WordStorage {
       return DEFAULT_WORD_LIBRARY
     }
 
-    // 合并默认词库中的 domains 字段
     const mergedPlatforms = storedLibrary.platforms.map((platform) => {
+      const normalizedPlatform = this.normalizePlatform(platform)
       const defaultPlatform = DEFAULT_WORD_LIBRARY.platforms.find(
         (p) => p.id === platform.id
       )
-      if (defaultPlatform?.domains && !platform.domains) {
-        return { ...platform, domains: defaultPlatform.domains }
+
+      if (defaultPlatform?.domains && !normalizedPlatform.domains) {
+        return { ...normalizedPlatform, domains: defaultPlatform.domains }
       }
-      return platform
+
+      return normalizedPlatform
     })
+
+    const missingDefaultPlatforms = DEFAULT_WORD_LIBRARY.platforms
+      .filter(
+        (defaultPlatform) =>
+          !mergedPlatforms.some((platform) => platform.id === defaultPlatform.id)
+      )
+      .map((platform) => this.normalizePlatform(platform))
 
     return {
       ...storedLibrary,
-      platforms: mergedPlatforms
+      platforms: [...mergedPlatforms, ...missingDefaultPlatforms]
     }
   }
 
@@ -348,7 +396,16 @@ class WordStorage {
    */
   async getCloudWordsBySupplier(): Promise<CloudWordsBySupplier> {
     const result = await chrome.storage.local.get(STORAGE_KEYS.CLOUD_WORDS)
-    return result[STORAGE_KEYS.CLOUD_WORDS] || {}
+    const wordsBySupplier = result[STORAGE_KEYS.CLOUD_WORDS] || {}
+
+    return Object.fromEntries(
+      Object.entries(wordsBySupplier).map(([supplierCode, words]) => [
+        supplierCode,
+        (words as Array<Partial<CloudWord> & { word?: string }>).map((word) =>
+          this.normalizeCloudWord(word)
+        )
+      ])
+    )
   }
 
   /**
@@ -454,10 +511,16 @@ class WordStorage {
         enabled: existingLocalPlatform?.enabled || false,
         words: words.map((w) => ({
           id: `cloud-${w.id}`,
-          word: w.keyword,
+          word:
+            w.keyword ||
+            (w as CloudWord & { word?: string; text?: string; name?: string })
+              .word ||
+            (w as CloudWord & { text?: string }).text ||
+            (w as CloudWord & { name?: string }).name ||
+            "",
           source: "cloud" as const,
           cloudId: w.id,
-          supplierCode: w.supplierCode
+          supplierCode: w.supplierCode || supplierCode
         })),
         // 添加云端平台的域名绑定（从本地平台的 domains 字段读取）
         domains: existingLocalPlatform?.domains || []
@@ -470,9 +533,11 @@ class WordStorage {
       // 合并本地该平台的词（如果有）
       if (existingLocalPlatform) {
         // 添加本地特有的词（非云端同步的词，也不是云端平台的本地扩展词）
-        const localOnlyWords = existingLocalPlatform.words.filter(
-          (lw) => !lw.cloudId || !words.some((cw) => cw.id === lw.cloudId)
-        )
+        const localOnlyWords = existingLocalPlatform.words
+          .map((word) => this.normalizeSensitiveWord(word))
+          .filter(
+            (lw) => !lw.cloudId || !words.some((cw) => cw.id === lw.cloudId)
+          )
         cloudPlatform.words.push(...localOnlyWords)
       }
 
@@ -484,7 +549,7 @@ class WordStorage {
         (mp) => mp.name.toLowerCase() === localPlatform.name.toLowerCase()
       )
       if (!hasCloudWords) {
-        mergedPlatforms.push(localPlatform)
+        mergedPlatforms.push(this.normalizePlatform(localPlatform))
       }
     }
 
@@ -518,7 +583,7 @@ class WordStorage {
     try {
       // 1. 依次同步所有平台
       const result = await cloudSyncService.syncAllPlatforms()
-
+      console.log("[ result ] >", result)
       if (!result.success && result.totalAdded === 0) {
         return {
           success: false,
@@ -545,7 +610,7 @@ class WordStorage {
 
       // 3. 清空旧的云端数据
       await this.clearCloudWords()
-
+      console.log("[ wordsBySupplier ] >", wordsBySupplier)
       // 4. 保存新的云端数据（按供应商分组）
       await this.saveCloudWordsBySupplier(wordsBySupplier)
 
@@ -598,7 +663,16 @@ class WordStorage {
     const result = await chrome.storage.local.get(
       STORAGE_KEYS.CLOUD_PLATFORM_LOCAL_WORDS
     )
-    return result[STORAGE_KEYS.CLOUD_PLATFORM_LOCAL_WORDS] || {}
+    const localWords = result[STORAGE_KEYS.CLOUD_PLATFORM_LOCAL_WORDS] || {}
+
+    return Object.fromEntries(
+      Object.entries(localWords).map(([platformId, words]) => [
+        platformId,
+        (words as Array<Partial<SensitiveWord> & { keyword?: string }>).map(
+          (word) => this.normalizeSensitiveWord(word)
+        )
+      ])
+    )
   }
 
   /**

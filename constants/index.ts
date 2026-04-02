@@ -34,31 +34,30 @@ export const DEFAULT_WORD_LIBRARY = {
   version: "1.0.0",
   platforms: [
     {
-      id: "aplus",
-      name: "aplus",
-      enabled: false,
-      words: []
-    },
-    {
       id: "boat",
       name: "云舟",
       enabled: false,
       words: [],
-      domains: ["*.test-com.elnkpro.com", "*.uat-cb.clouboat.com"]
+      domains: ["*.test-com.elnkpro.com", "*.clouboat.com"]
     },
     {
       id: "yurex",
-      name: "yurex",
+      name: "Yurex",
       enabled: false,
       words: [],
-      domains: ["*.uat.yurexcc.com"]
+      domains: ["*.yurexcc.com"]
     },
     {
       id: "袋鼠云",
       name: "袋鼠云",
       enabled: false,
       words: [],
-      domains: ["*.test-xw.elnkpro.com", "*.uat.elnkpro.com"]
+      domains: [
+        "dev-v2.elnkpro.com",
+        "*.test-xw.elnkpro.com",
+        "*.uat.elnkpro.com",
+        "*.aplnk.com"
+      ]
     }
   ]
 }

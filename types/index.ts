@@ -102,7 +102,7 @@ export interface PresetPlatformData {
   id: string
   name: string
   enabled: boolean
-  words: PresetWordItem[]
+  words: Array<string | PresetWordItem>
   domains?: string[]
 }
 
