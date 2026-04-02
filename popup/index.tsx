@@ -9,6 +9,7 @@ export default function Popup() {
   const [platforms, setPlatforms] = useState<Platform[]>([])
   const [selectedPlatform, setSelectedPlatform] = useState<string>("")
   const [detectionEnabled, setDetectionEnabled] = useState<boolean>(true)
+  const [caseSensitive, setCaseSensitive] = useState<boolean>(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -42,12 +43,14 @@ export default function Popup() {
 
   const loadData = async () => {
     setLoading(true)
-    const [data, enabled] = await Promise.all([
+    const [data, enabled, nextCaseSensitive] = await Promise.all([
       wordStorage.getPlatforms(),
-      wordStorage.isDetectionEnabled()
+      wordStorage.isDetectionEnabled(),
+      wordStorage.isCaseSensitive()
     ])
     setPlatforms(data)
     setDetectionEnabled(enabled)
+    setCaseSensitive(nextCaseSensitive)
 
     // 从 background 获取当前平台
     try {
@@ -75,6 +78,20 @@ export default function Popup() {
       chrome.tabs.sendMessage(tabs[0].id, {
         type: "TOGGLE_DETECTION",
         enabled: newEnabled
+      })
+    }
+  }
+
+  const handleToggleCaseSensitive = async () => {
+    const nextCaseSensitive = !caseSensitive
+    await wordStorage.setCaseSensitive(nextCaseSensitive)
+    setCaseSensitive(nextCaseSensitive)
+
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (tabs[0]?.id) {
+      chrome.tabs.sendMessage(tabs[0].id, {
+        type: "CASE_SENSITIVE_CHANGED",
+        caseSensitive: nextCaseSensitive
       })
     }
   }
@@ -193,6 +210,36 @@ export default function Popup() {
               }`}
               style={{
                 backgroundColor: detectionEnabled ? "#1890ff" : "#d9d9d9"
+              }}></span>
+          </label>
+        </div>
+
+        <div
+          className="mb-5 flex items-center justify-between rounded-[8px] border p-3"
+          style={{ backgroundColor: "#fff", borderColor: "#e8e8e8" }}>
+          <div className="flex flex-col gap-1">
+            <span
+              className="text-[14px] font-500"
+              style={{ color: "#262626" }}>
+              大小写敏感
+            </span>
+            <span className="text-[12px]" style={{ color: "#8c8c8c" }}>
+              开启后仅匹配大小写完全一致的敏感词
+            </span>
+          </div>
+          <label className="relative inline-block h-[24px] w-[44px]">
+            <input
+              type="checkbox"
+              checked={caseSensitive}
+              onChange={handleToggleCaseSensitive}
+              className="h-0 w-0 opacity-0"
+            />
+            <span
+              className={`absolute inset-0 cursor-pointer rounded-[24px] transition-all duration-300 after:absolute after:bottom-[3px] after:left-[3px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.2)] after:transition-transform after:duration-300 after:content-[''] ${
+                caseSensitive ? "after:translate-x-[20px]" : ""
+              }`}
+              style={{
+                backgroundColor: caseSensitive ? "#1890ff" : "#d9d9d9"
               }}></span>
           </label>
         </div>

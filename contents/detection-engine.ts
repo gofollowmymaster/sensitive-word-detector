@@ -66,6 +66,8 @@ async function initializeDetection(skipBackgroundUpdate = false) {
       return
     }
 
+    const caseSensitive = await wordStorage.isCaseSensitive()
+
     // 获取当前页面域名
     const currentDomain = DomainMatcher.getCurrentDomain()
     console.log("[敏感词检测器] 当前域名:", currentDomain)
@@ -115,11 +117,16 @@ async function initializeDetection(skipBackgroundUpdate = false) {
       return
     }
 
-    // 获取匹配平台的敏感词
-    const words = await wordStorage.getAllWordsFromEnabledPlatforms()
-    console.log("[敏感词检测器] 敏感词数量:", words.length)
+    const words = currentMatchingPlatform.words
+      .filter((word) => word.enabled !== false)
+      .map((word) => ({
+        word: word.word,
+        platformId: currentMatchingPlatform?.id || "",
+        platformName: currentMatchingPlatform?.name || ""
+      }))
+    console.log("[敏感词检测器] 当前平台敏感词数量:", words.length)
 
-    wordMatcher = new WordMatcher(words)
+    wordMatcher = new WordMatcher(words, { caseSensitive })
     highlighter = new Highlighter()
     isEnabled = words.length > 0
 
@@ -189,6 +196,7 @@ chrome.runtime.onMessage.addListener((message) => {
   const msg = message as {
     type: string
     enabled?: boolean
+    caseSensitive?: boolean
     url?: string
     platformId?: string
     platformName?: string
@@ -262,6 +270,11 @@ chrome.runtime.onMessage.addListener((message) => {
       observer.disconnect()
       window.dispatchEvent(new CustomEvent("HIDE_SENSITIVE_PANEL"))
     }
+  } else if (msg.type === "CASE_SENSITIVE_CHANGED") {
+    if (highlighter) {
+      highlighter.clearHighlights()
+    }
+    initializeDetection(true)
   }
 })
 

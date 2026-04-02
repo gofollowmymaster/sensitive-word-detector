@@ -50,8 +50,11 @@ async function handleInterceptorMessage(message: ApiInterceptorMessage) {
     return
   }
 
+  const caseSensitive = await wordStorage.isCaseSensitive()
+
   apiDetector.init(
-    platform.words.filter((word) => word.enabled !== false).map((word) => word.word)
+    platform.words.filter((word) => word.enabled !== false).map((word) => word.word),
+    { caseSensitive }
   )
 
   const response = apiDetectionStore.createResponse(
@@ -85,7 +88,11 @@ async function getMatchingPlatformByUrl(url: string): Promise<Platform | null> {
 
 function handleRuntimeMessages() {
   chrome.runtime.onMessage.addListener((message) => {
-    const msg = message as { type: string; enabled?: boolean }
+    const msg = message as {
+      type: string
+      enabled?: boolean
+      caseSensitive?: boolean
+    }
 
     if (msg.type === "TOGGLE_DETECTION" && msg.enabled === false) {
       apiDetectionStore.clearPendingRequests()
@@ -94,6 +101,12 @@ function handleRuntimeMessages() {
     }
 
     if (msg.type === "PLATFORM_CLEARED") {
+      apiDetectionStore.clearPendingRequests()
+      apiDetectionStore.clearResults()
+      dispatchApiResultsChanged()
+    }
+
+    if (msg.type === "CASE_SENSITIVE_CHANGED") {
       apiDetectionStore.clearPendingRequests()
       apiDetectionStore.clearResults()
       dispatchApiResultsChanged()

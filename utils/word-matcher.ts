@@ -7,13 +7,20 @@ interface WordInfo {
 export class WordMatcher {
   private words: WordInfo[] = []
   private pattern: RegExp | null = null
+  private caseSensitive = false
 
-  constructor(words: WordInfo[] = []) {
+  constructor(words: WordInfo[] = [], options?: { caseSensitive?: boolean }) {
+    this.caseSensitive = options?.caseSensitive ?? false
     this.setWords(words)
   }
 
   setWords(words: WordInfo[]): void {
     this.words = words
+    this.buildPattern()
+  }
+
+  setCaseSensitive(caseSensitive: boolean): void {
+    this.caseSensitive = caseSensitive
     this.buildPattern()
   }
 
@@ -30,7 +37,10 @@ export class WordMatcher {
     escapedWords.sort((a, b) => b.length - a.length)
 
     const patternString = escapedWords.join("|")
-    this.pattern = new RegExp(`(${patternString})`, "gi")
+    this.pattern = new RegExp(
+      `(${patternString})`,
+      this.caseSensitive ? "g" : "gi"
+    )
   }
 
   detect(text: string): DetectionStats {
@@ -44,10 +54,13 @@ export class WordMatcher {
     const wordCountMap = new Map<string, { count: number }>()
 
     let match
-    const tempPattern = new RegExp(this.pattern.source, "gi")
+    const tempPattern = new RegExp(
+      this.pattern.source,
+      this.caseSensitive ? "g" : "gi"
+    )
 
     while ((match = tempPattern.exec(text)) !== null) {
-      const matchedWord = match[0].toLowerCase()
+      const matchedWord = this.caseSensitive ? match[0] : match[0].toLowerCase()
       const existing = wordCountMap.get(matchedWord)
       if (existing) {
         existing.count++

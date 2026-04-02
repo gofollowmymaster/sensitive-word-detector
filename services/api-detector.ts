@@ -12,12 +12,13 @@ const MAX_PAYLOAD_SIZE = 1024 * 1024
 class ApiDetector {
   private wordMatcher: WordMatcher | null = null
 
-  init(words: string[]): void {
+  init(words: string[], options?: { caseSensitive?: boolean }): void {
     this.wordMatcher = new WordMatcher(
       words
         .map((word) => word.trim())
         .filter(Boolean)
-        .map((word) => ({ word }))
+        .map((word) => ({ word })),
+      options
     )
   }
 

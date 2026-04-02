@@ -419,12 +419,24 @@ class WordStorage {
     })
   }
 
+  async isCaseSensitive(): Promise<boolean> {
+    const result = await chrome.storage.local.get(STORAGE_KEYS.CASE_SENSITIVE)
+    return result[STORAGE_KEYS.CASE_SENSITIVE] ?? false
+  }
+
+  async setCaseSensitive(enabled: boolean): Promise<void> {
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.CASE_SENSITIVE]: enabled
+    })
+  }
+
   async resetToDefault(): Promise<void> {
     await this.saveLibrary(DEFAULT_WORD_LIBRARY)
     await this.clearCloudWords()
     await this.clearAllCloudPlatformLocalWords()
     await this.setLastSyncTime(null)
     await this.setDetectionEnabled(true)
+    await this.setCaseSensitive(false)
   }
 
   // ==================== 云端词库管理 ====================
