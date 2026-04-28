@@ -3,6 +3,11 @@ import { DEFAULT_HIGHLIGHT_COLOR, HIGHLIGHT_CLASS_NAME } from "~constants"
 export class Highlighter {
   private color: string
   private className: string
+  private activeBackgroundColor = "#ff6b3d"
+  private activeTextColor = "#fff"
+  private activeBorderColor = "#a8071a"
+  private activeShadow = "0 0 0 3px rgba(255, 107, 61, 0.28)"
+  private activeHighlightIndex = -1
 
   constructor(
     color: string = DEFAULT_HIGHLIGHT_COLOR,
@@ -72,16 +77,99 @@ export class Highlighter {
     const mark = document.createElement("mark")
     mark.textContent = text
     mark.className = this.className
-    mark.style.backgroundColor = this.color
-    mark.style.color = "#fff"
-    mark.style.padding = "1px 2px"
-    mark.style.borderRadius = "2px"
-    mark.style.fontWeight = "bold"
     mark.setAttribute("data-sensitive-highlight", "true")
+    mark.setAttribute("data-sensitive-word", text)
+    mark.setAttribute("data-sensitive-word-normalized", text.toLowerCase())
+    this.applyBaseStyles(mark)
     return mark
   }
 
+  navigateHighlights(direction: "prev" | "next") {
+    const highlights = this.getHighlights()
+    if (highlights.length === 0) {
+      this.resetNavigation()
+      return null
+    }
+
+    const step = direction === "next" ? 1 : -1
+    const nextIndex =
+      this.activeHighlightIndex === -1
+        ? direction === "next"
+          ? 0
+          : highlights.length - 1
+        : (this.activeHighlightIndex + step + highlights.length) %
+          highlights.length
+
+    return this.focusHighlightAt(nextIndex, highlights)
+  }
+
+  resetNavigation() {
+    this.activeHighlightIndex = -1
+    this.clearActiveHighlight()
+    return {
+      word: null,
+      index: 0,
+      total: this.getHighlights().length
+    }
+  }
+
+  clearActiveHighlight(): void {
+    const activeHighlights = document.querySelectorAll<HTMLElement>(
+      `[data-sensitive-active="true"]`
+    )
+
+    activeHighlights.forEach((highlight) => {
+      highlight.removeAttribute("data-sensitive-active")
+      this.applyBaseStyles(highlight)
+    })
+  }
+
+  private focusHighlightAt(index: number, highlights = this.getHighlights()) {
+    const target = highlights[index]
+    if (!target) {
+      return null
+    }
+
+    this.clearActiveHighlight()
+    this.activeHighlightIndex = index
+    target.setAttribute("data-sensitive-active", "true")
+    this.applyActiveStyles(target)
+    target.scrollIntoView()
+
+    return {
+      word: target.getAttribute("data-sensitive-word"),
+      index: index + 1,
+      total: highlights.length
+    }
+  }
+
+  private getHighlights(): HTMLElement[] {
+    return Array.from(
+      document.querySelectorAll<HTMLElement>(`[data-sensitive-highlight="true"]`)
+    )
+  }
+
+  private applyBaseStyles(mark: HTMLElement) {
+    mark.style.backgroundColor = this.color
+    mark.style.color = "#4d2d00"
+    mark.style.padding = "1px 3px"
+    mark.style.borderRadius = "3px"
+    mark.style.fontWeight = "700"
+    mark.style.boxShadow = "0 0 0 1px rgba(217, 119, 6, 0.14)"
+    mark.style.border = "1px solid #ffb703"
+    mark.style.transform = "translateY(0)"
+  }
+
+  private applyActiveStyles(mark: HTMLElement) {
+    mark.style.backgroundColor = this.activeBackgroundColor
+    mark.style.color = this.activeTextColor
+    mark.style.border = `1px solid ${this.activeBorderColor}`
+    mark.style.boxShadow = this.activeShadow
+    mark.style.transform = "translateY(-1px)"
+  }
+
   clearHighlights(container: Element = document.body): void {
+    this.resetNavigation()
     const highlights = container.querySelectorAll(
       `[data-sensitive-highlight="true"]`
     )

@@ -21,6 +21,18 @@ export function initApiInterceptor() {
   const generateRequestId = () =>
     `req-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`
 
+  const getSafeXhrResponseBody = (xhr: XMLHttpRequest) => {
+    if (xhr.responseType === "" || xhr.responseType === "text") {
+      try {
+        return xhr.responseText
+      } catch {
+        return undefined
+      }
+    }
+
+    return undefined
+  }
+
   const postMessageToContent = (
     type: "api-request" | "api-response",
     data: {
@@ -83,23 +95,20 @@ export function initApiInterceptor() {
           timestamp: Date.now()
         })
 
-        const originalOnReadyStateChange = xhr.onreadystatechange
-        xhr.onreadystatechange = function () {
-          if (xhr.readyState === 4) {
+        xhr.addEventListener(
+          "loadend",
+          () => {
             postMessageToContent("api-response", {
               requestId,
               url,
               method,
               status: xhr.status,
-              body: xhr.responseText,
+              body: getSafeXhrResponseBody(xhr),
               timestamp: Date.now()
             })
-          }
-
-          if (originalOnReadyStateChange) {
-            originalOnReadyStateChange.call(this)
-          }
-        }
+          },
+          { once: true }
+        )
 
         return originalSend.call(this, body)
       }

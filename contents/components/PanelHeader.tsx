@@ -1,8 +1,7 @@
 import type React from "react"
-import type { DetectionStats, Platform } from "~types"
+import type { Platform } from "~types"
 
 interface PanelHeaderProps {
-  stats: DetectionStats
   collapsed: boolean
   isDragging: boolean
   currentPlatform: Platform | null
@@ -11,7 +10,6 @@ interface PanelHeaderProps {
 }
 
 export const PanelHeader: React.FC<PanelHeaderProps> = ({
-  stats,
   collapsed,
   isDragging,
   currentPlatform,
@@ -28,21 +26,14 @@ export const PanelHeader: React.FC<PanelHeaderProps> = ({
         borderRadius: "8px 8px 0 0",
         cursor: isDragging ? "grabbing" : "grab"
       }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span style={{ fontWeight: 600, color: "#262626" }}>敏感词检测</span>
-          <span
-            style={{
-              backgroundColor: stats.totalCount > 0 ? "#ff4d4f" : "#52c41a",
-              color: "#fff",
-              padding: "2px 8px",
-              borderRadius: "10px",
-              fontSize: "12px",
-              fontWeight: 600
-            }}>
-            {stats.totalCount}
-          </span>
-        </div>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "8px"
+        }}>
+        <span style={{ fontWeight: 600, color: "#262626" }}>敏感词检测</span>
         <button
           onClick={onToggleCollapse}
           style={{

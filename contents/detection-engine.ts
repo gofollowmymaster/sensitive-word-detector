@@ -12,6 +12,47 @@ let isEnabled = false
 let currentMatchingPlatform: Platform | null = null
 let isInitializing = false // 防止循环的锁
 
+function dispatchNavigationState(detail: {
+  word: string | null
+  index: number
+  total: number
+}) {
+  window.dispatchEvent(
+    new CustomEvent("SENSITIVE_WORD_NAVIGATION_CHANGED", { detail })
+  )
+}
+
+function handleNavigateToSensitiveWord(event: Event): void {
+  const customEvent = event as CustomEvent<{ direction?: "prev" | "next" }>
+  const direction = customEvent.detail?.direction
+
+  if (!direction || !highlighter) {
+    return
+  }
+
+  const navigationState = highlighter.navigateHighlights(direction)
+  if (navigationState) {
+    dispatchNavigationState(navigationState)
+  }
+}
+
+function handleClearSensitiveWordNavigation(): void {
+  if (!highlighter) {
+    return
+  }
+
+  dispatchNavigationState(highlighter.resetNavigation())
+}
+
+window.addEventListener(
+  "NAVIGATE_TO_SENSITIVE_WORD",
+  handleNavigateToSensitiveWord
+)
+window.addEventListener(
+  "CLEAR_SENSITIVE_WORD_NAVIGATION",
+  handleClearSensitiveWordNavigation
+)
+
 /**
  * 从 background 获取当前平台
  */
@@ -158,6 +199,7 @@ function scanAndHighlight() {
 
   const pageText = document.body.innerText || ""
   const stats = wordMatcher.detect(pageText)
+  dispatchNavigationState(highlighter.resetNavigation())
 
   window.dispatchEvent(
     new CustomEvent("SENSITIVE_WORDS_DETECTED", { detail: stats })
@@ -252,6 +294,7 @@ chrome.runtime.onMessage.addListener((message) => {
   } else if (msg.type === "CLEAR_HIGHLIGHTS") {
     if (highlighter) {
       highlighter.clearHighlights()
+      dispatchNavigationState(highlighter.resetNavigation())
     }
     window.dispatchEvent(new CustomEvent("HIDE_SENSITIVE_PANEL"))
   } else if (msg.type === "TOGGLE_DETECTION") {
@@ -266,6 +309,7 @@ chrome.runtime.onMessage.addListener((message) => {
       isEnabled = false
       if (highlighter) {
         highlighter.clearHighlights()
+        dispatchNavigationState(highlighter.resetNavigation())
       }
       observer.disconnect()
       window.dispatchEvent(new CustomEvent("HIDE_SENSITIVE_PANEL"))

@@ -5,7 +5,6 @@ import { PANEL_DEFAULT_POSITION, STORAGE_KEYS } from "~constants"
 import type { DetectionStats, Platform } from "~types"
 
 import { PanelContent } from "./PanelContent"
-import { PanelFooter } from "./PanelFooter"
 import { PanelHeader } from "./PanelHeader"
 
 interface PanelPosition {
@@ -172,7 +171,6 @@ export const FloatingPanel: React.FC = () => {
         cursor: isDragging ? "grabbing" : "default"
       }}>
       <PanelHeader
-        stats={stats}
         collapsed={collapsed}
         isDragging={isDragging}
         currentPlatform={currentPlatformRef.current}
@@ -180,7 +178,6 @@ export const FloatingPanel: React.FC = () => {
         onMouseDown={handleMouseDown}
       />
       {!collapsed && <PanelContent stats={stats} />}
-      {!collapsed && <PanelFooter stats={stats} />}
     </div>
   )
 }
