@@ -27,7 +27,7 @@ export const API_CONFIG = {
 // 同步配置
 export const SYNC_TIMEOUT = 30000 // 30秒超时
 
-export const DEFAULT_HIGHLIGHT_COLOR = "#ffd166"
+export const DEFAULT_HIGHLIGHT_COLOR = "#ffcc4d"
 
 export const HIGHLIGHT_CLASS_NAME = "sensitive-word-highlight"
 

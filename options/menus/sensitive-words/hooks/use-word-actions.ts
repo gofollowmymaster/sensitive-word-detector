@@ -6,13 +6,9 @@ import type { SensitiveWord } from "~types"
 
 interface UseWordActionsProps {
   reloadAll: () => Promise<void>
-  showSaveStatus: (message: string) => void
 }
 
-export function useWordActions({
-  reloadAll,
-  showSaveStatus
-}: UseWordActionsProps) {
+export function useWordActions({ reloadAll }: UseWordActionsProps) {
   const [wordModalState, setWordModalState] = useState<{
     mode: "create" | "edit"
     platformId: string
@@ -66,9 +62,9 @@ export function useWordActions({
 
       setWordModalState(null)
       await reloadAll()
-      showSaveStatus("敏感词修改成功！")
+      message.success("敏感词修改成功！")
     },
-    [reloadAll, showSaveStatus]
+    [reloadAll]
   )
 
   const handleToggleWordEnabled = useCallback(

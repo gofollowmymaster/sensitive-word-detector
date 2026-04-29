@@ -23,12 +23,10 @@ export const DomainModal: React.FC<DomainModalProps> = ({
 }) => {
   const [domainInput, setDomainInput] = useState("")
   const [error, setError] = useState("")
-  const [successCount, setSuccessCount] = useState(0)
 
   const handleClose = useCallback(() => {
     setDomainInput("")
     setError("")
-    setSuccessCount(0)
     onClose()
   }, [onClose])
 
@@ -72,11 +70,21 @@ export const DomainModal: React.FC<DomainModalProps> = ({
     }
 
     await onAddDomains(platform.id, newDomains)
-    setSuccessCount(newDomains.length)
     setDomainInput("")
     setError("")
-    window.setTimeout(() => setSuccessCount(0), 3000)
   }
+
+  const handleRemove = useCallback(
+    async (domain: string) => {
+      if (!platform) {
+        return
+      }
+
+      await onRemoveDomain(platform.id, domain)
+      setError("")
+    },
+    [onRemoveDomain, platform]
+  )
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Enter" && event.metaKey) {
@@ -116,9 +124,6 @@ export const DomainModal: React.FC<DomainModalProps> = ({
         </div>
 
         {error ? <Alert message={error} showIcon type="error" /> : null}
-        {successCount > 0 ? (
-          <Alert message={`成功添加 ${successCount} 个域名`} showIcon type="success" />
-        ) : null}
 
         <Button
           disabled={!domainInput.trim()}
@@ -139,7 +144,7 @@ export const DomainModal: React.FC<DomainModalProps> = ({
                   <Button
                     danger
                     key="delete"
-                    onClick={() => platform && onRemoveDomain(platform.id, domain)}
+                    onClick={() => void handleRemove(domain)}
                     type="link">
                     删除
                   </Button>

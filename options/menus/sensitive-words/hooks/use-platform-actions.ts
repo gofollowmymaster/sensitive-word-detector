@@ -1,3 +1,4 @@
+import { message } from "antd"
 import { useCallback } from "react"
 
 import { wordStorage } from "~storage/word-storage"
@@ -6,14 +7,12 @@ interface UsePlatformActionsProps {
   selectedPlatform: string
   setSelectedPlatform: (platformId: string) => void
   reloadAll: () => Promise<void>
-  showSaveStatus: (message: string) => void
 }
 
 export function usePlatformActions({
   selectedPlatform,
   setSelectedPlatform,
-  reloadAll,
-  showSaveStatus
+  reloadAll
 }: UsePlatformActionsProps) {
   const handleAddPlatform = useCallback(
     async (name: string, domains: string[] = []) => {
@@ -25,9 +24,9 @@ export function usePlatformActions({
       }
 
       await reloadAll()
-      showSaveStatus("平台添加成功！")
+      message.success("平台添加成功！")
     },
-    [reloadAll, showSaveStatus]
+    [reloadAll]
   )
 
   const handleDeletePlatform = useCallback(
@@ -39,9 +38,9 @@ export function usePlatformActions({
       }
 
       await reloadAll()
-      showSaveStatus("平台删除成功！")
+      message.success("平台删除成功！")
     },
-    [reloadAll, selectedPlatform, setSelectedPlatform, showSaveStatus]
+    [reloadAll, selectedPlatform, setSelectedPlatform]
   )
 
   const handleAddDomains = useCallback(
@@ -70,9 +69,9 @@ export function usePlatformActions({
       }
 
       await reloadAll()
-      showSaveStatus(`成功添加 ${newDomains.length} 个域名！`)
+      message.success(`成功添加 ${newDomains.length} 个域名！`)
     },
-    [reloadAll, showSaveStatus]
+    [reloadAll]
   )
 
   const handleRemoveDomain = useCallback(
@@ -84,16 +83,16 @@ export function usePlatformActions({
       }
 
       await reloadAll()
-      showSaveStatus("域名删除成功！")
+      message.success("域名删除成功！")
     },
-    [reloadAll, showSaveStatus]
+    [reloadAll]
   )
 
   const handleReset = useCallback(async () => {
     await wordStorage.resetToDefault()
     await reloadAll()
-    showSaveStatus("已重置为默认词库！")
-  }, [reloadAll, showSaveStatus])
+    message.success("已重置为默认词库！")
+  }, [reloadAll])
 
   return {
     handleAddPlatform,

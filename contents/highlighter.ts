@@ -3,10 +3,10 @@ import { DEFAULT_HIGHLIGHT_COLOR, HIGHLIGHT_CLASS_NAME } from "~constants"
 export class Highlighter {
   private color: string
   private className: string
-  private activeBackgroundColor = "#ff6b3d"
+  private activeBackgroundColor = "#f97316"
   private activeTextColor = "#fff"
-  private activeBorderColor = "#a8071a"
-  private activeShadow = "0 0 0 3px rgba(255, 107, 61, 0.28)"
+  private activeBorderColor = "#c2410c"
+  private activeShadow = "0 0 0 3px rgba(249, 115, 22, 0.32)"
   private activeHighlightIndex = -1
 
   constructor(
@@ -151,12 +151,12 @@ export class Highlighter {
 
   private applyBaseStyles(mark: HTMLElement) {
     mark.style.backgroundColor = this.color
-    mark.style.color = "#4d2d00"
-    mark.style.padding = "1px 3px"
+    mark.style.color = "#5f3200"
+    mark.style.padding = "1px 4px"
     mark.style.borderRadius = "3px"
     mark.style.fontWeight = "700"
-    mark.style.boxShadow = "0 0 0 1px rgba(217, 119, 6, 0.14)"
-    mark.style.border = "1px solid #ffb703"
+    mark.style.boxShadow = "0 0 0 1px rgba(217, 119, 6, 0.18)"
+    mark.style.border = "1px solid #f59e0b"
     mark.style.transform = "translateY(0)"
   }
 

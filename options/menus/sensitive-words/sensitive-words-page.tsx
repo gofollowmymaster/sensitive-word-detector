@@ -1,4 +1,4 @@
-import { Alert, Card, Space, Tabs } from "antd"
+import { Card, Tabs } from "antd"
 
 import { DomainModal } from "./components/domain-modal"
 import { PlatformManagementTab } from "./components/platform-management-tab"
@@ -12,7 +12,6 @@ export function SensitiveWordsPage() {
     selectedPlatform,
     currentPlatform,
     loading,
-    saveStatus,
     lastSyncTime,
     isSyncing,
     wordModalState,
@@ -46,14 +45,6 @@ export function SensitiveWordsPage() {
 
   return (
     <div className="flex flex-col  ">
-      <div>
-        <Space direction="vertical" size={8} style={{ display: "flex" }}>
-          {saveStatus ? (
-            <Alert message={saveStatus} showIcon type="success" />
-          ) : null}
-        </Space>
-      </div>
-
       <Card className="min-h-[520px]">
         <Tabs
           activeKey={activeTab}

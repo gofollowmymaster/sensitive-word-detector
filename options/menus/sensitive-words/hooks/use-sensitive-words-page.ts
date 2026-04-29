@@ -9,7 +9,6 @@ import { useWordActions } from "./use-word-actions"
 
 export function useSensitiveWordsPage() {
   const [activeTab, setActiveTab] = useState("platform-management")
-  const [saveStatus, setSaveStatus] = useState("")
   const [isSyncing, setIsSyncing] = useState(false)
   const [isDomainModalOpen, setIsDomainModalOpen] = useState(false)
   const [modalPlatform, setModalPlatform] = useState<Platform | null>(null)
@@ -26,10 +25,6 @@ export function useSensitiveWordsPage() {
     reloadAll
   } = useSensitiveWordsData()
 
-  const showSaveStatus = useCallback((message: string) => {
-    setSaveStatus(message)
-    window.setTimeout(() => setSaveStatus(""), 2000)
-  }, [])
   const {
     handleAddPlatform,
     handleDeletePlatform,
@@ -39,8 +34,7 @@ export function useSensitiveWordsPage() {
   } = usePlatformActions({
     selectedPlatform,
     setSelectedPlatform,
-    reloadAll,
-    showSaveStatus
+    reloadAll
   })
 
   const {
@@ -53,8 +47,7 @@ export function useSensitiveWordsPage() {
     openEditWordModal,
     closeWordModal
   } = useWordActions({
-    reloadAll,
-    showSaveStatus
+    reloadAll
   })
 
   const handleManualSync = useCallback(async () => {
@@ -210,7 +203,6 @@ export function useSensitiveWordsPage() {
     setSelectedPlatform,
     currentPlatform,
     loading,
-    saveStatus,
     lastSyncTime,
     isSyncing,
     cloudStats,

@@ -36,14 +36,24 @@ export function useSensitiveWordsData() {
     setCloudStats(stats)
   }, [])
 
-  const reloadAll = useCallback(async () => {
-    setLoading(true)
-    await Promise.all([loadPlatforms(), loadCloudData()])
-    setLoading(false)
+  const reloadAll = useCallback(async (options?: { showLoading?: boolean }) => {
+    const showLoading = options?.showLoading ?? false
+
+    if (showLoading) {
+      setLoading(true)
+    }
+
+    try {
+      await Promise.all([loadPlatforms(), loadCloudData()])
+    } finally {
+      if (showLoading) {
+        setLoading(false)
+      }
+    }
   }, [loadCloudData, loadPlatforms])
 
   useEffect(() => {
-    reloadAll()
+    void reloadAll({ showLoading: true })
   }, [reloadAll])
 
   return {

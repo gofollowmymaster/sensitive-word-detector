@@ -1,0 +1,29 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="badgeBg" x1="84" y1="56" x2="432" y2="456" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFDF8"/>
+      <stop offset="1" stop-color="#F3F6FB"/>
+    </linearGradient>
+    <linearGradient id="badgeStroke" x1="104" y1="80" x2="408" y2="432" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D7E3F8"/>
+      <stop offset="1" stop-color="#FFE2B8"/>
+    </linearGradient>
+    <filter id="badgeShadow" x="52" y="34" width="408" height="444" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dy="14"/>
+      <feGaussianBlur stdDeviation="16"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.0862745 0 0 0 0 0.141176 0 0 0 0 0.239216 0 0 0 0.14 0"/>
+      <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_1"/>
+      <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_1" result="shape"/>
+    </filter>
+  </defs>
+  <g filter="url(#badgeShadow)">
+    <rect x="84" y="56" width="344" height="380" rx="88" fill="url(#badgeBg)"/>
+    <rect x="86" y="58" width="340" height="376" rx="86" stroke="url(#badgeStroke)" stroke-width="4"/>
+  </g>
+  <path d="M164 364L245 135H302L221 364H164Z" fill="#272A33"/>
+  <path d="M228 364L268 250H336L376 364H308L286 297H284L262 364H228Z" fill="#272A33"/>
+  <path d="M327 139H364V186H411V223H364V270H327V223H280V186H327V139Z" fill="#1677FF"/>
+  <circle cx="352" cy="335" r="18" fill="#FF9F1C"/>
+</svg>

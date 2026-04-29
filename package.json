@@ -1,7 +1,7 @@
 {
   "name": "sensitive-word-detector",
   "displayName": "敏感词检测器",
-  "version": "1.0.0",
+  "version": "4.0.0",
   "description": "浏览器敏感词检测插件，支持多平台词库管理和页面内容高亮",
   "author": "Plasmo Corp. <foss@plasmo.com>",
   "scripts": {
