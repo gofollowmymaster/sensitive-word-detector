@@ -5,15 +5,17 @@ import { useEffect, useState } from "react"
 import { wordStorage } from "~storage/word-storage"
 import type { DetectionSettings, Platform } from "~types"
 
+const defaultSettings: DetectionSettings = {
+  apiDetectionEnabled: false,
+  autoSwitchByDomain: false,
+  caseSensitive: false
+}
+
 export default function Popup() {
   const [platforms, setPlatforms] = useState<Platform[]>([])
   const [selectedPlatform, setSelectedPlatform] = useState<string>("")
   const [detectionEnabled, setDetectionEnabled] = useState<boolean>(true)
-  const [settings, setSettings] = useState<DetectionSettings>({
-    apiDetectionEnabled: false,
-    autoSwitchByDomain: false,
-    caseSensitive: false
-  })
+  const [settings, setSettings] = useState<DetectionSettings>(defaultSettings)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -54,20 +56,38 @@ export default function Popup() {
     setDetectionEnabled(enabled)
     setSettings(detectionSettings)
 
+    await refreshCurrentPlatform()
+    setLoading(false)
+  }
+
+  const refreshCurrentPlatform = async () => {
     try {
       const response = await chrome.runtime.sendMessage({
         type: "GET_CURRENT_PLATFORM"
       })
-      if (response?.platformId) {
-        setSelectedPlatform(response.platformId)
-      } else {
-        setSelectedPlatform("")
-      }
+      setSelectedPlatform(response?.platformId || "")
     } catch {
       setSelectedPlatform("")
     }
+  }
 
-    setLoading(false)
+  const getActiveTabId = async () => {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
+    return tabs[0]?.id
+  }
+
+  const sendMessageToActiveTab = async (
+    message: Record<string, string | boolean>
+  ) => {
+    const tabId = await getActiveTabId()
+
+    if (!tabId) {
+      return
+    }
+
+    try {
+      await chrome.tabs.sendMessage(tabId, message)
+    } catch {}
   }
 
   const handleToggleDetection = async () => {
@@ -75,13 +95,48 @@ export default function Popup() {
     await wordStorage.setDetectionEnabled(newEnabled)
     setDetectionEnabled(newEnabled)
 
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-    if (tabs[0]?.id) {
-      chrome.tabs.sendMessage(tabs[0].id, {
-        type: "TOGGLE_DETECTION",
-        enabled: newEnabled
-      })
-    }
+    await sendMessageToActiveTab({
+      type: "TOGGLE_DETECTION",
+      enabled: newEnabled
+    })
+  }
+
+  const handleToggleApiDetection = async (enabled: boolean) => {
+    await wordStorage.setApiDetectionEnabled(enabled)
+    setSettings((current) => ({
+      ...current,
+      apiDetectionEnabled: enabled
+    }))
+
+    await sendMessageToActiveTab({
+      type: "REFRESH_WORDS"
+    })
+  }
+
+  const handleToggleAutoSwitchByDomain = async (enabled: boolean) => {
+    await wordStorage.setAutoSwitchByDomainEnabled(enabled)
+    setSettings((current) => ({
+      ...current,
+      autoSwitchByDomain: enabled
+    }))
+
+    await refreshCurrentPlatform()
+    await sendMessageToActiveTab({
+      type: "REFRESH_WORDS"
+    })
+  }
+
+  const handleToggleCaseSensitive = async (enabled: boolean) => {
+    await wordStorage.setCaseSensitive(enabled)
+    setSettings((current) => ({
+      ...current,
+      caseSensitive: enabled
+    }))
+
+    await sendMessageToActiveTab({
+      type: "CASE_SENSITIVE_CHANGED",
+      caseSensitive: enabled
+    })
   }
 
   const handleSelectChange = async (platformId: string) => {
@@ -110,16 +165,10 @@ export default function Popup() {
         const data = await wordStorage.getPlatforms()
         setPlatforms(data)
 
-        const tabs = await chrome.tabs.query({
-          active: true,
-          currentWindow: true
-        })
-        if (tabs[0]?.id) {
-          if (platformId) {
-            chrome.tabs.sendMessage(tabs[0].id, { type: "REFRESH_WORDS" })
-          } else {
-            chrome.tabs.sendMessage(tabs[0].id, { type: "CLEAR_HIGHLIGHTS" })
-          }
+        if (platformId) {
+          await sendMessageToActiveTab({ type: "REFRESH_WORDS" })
+        } else {
+          await sendMessageToActiveTab({ type: "CLEAR_HIGHLIGHTS" })
         }
       }
     } catch (error) {
@@ -185,148 +234,110 @@ export default function Popup() {
           <span className="text-[14px] font-500" style={{ color: "#262626" }}>
             启用检测
           </span>
-          <label className="relative inline-block h-[24px] w-[44px]">
-            <input
-              type="checkbox"
-              checked={detectionEnabled}
-              onChange={handleToggleDetection}
-              className="h-0 w-0 opacity-0"
+          <ToggleSwitch
+            checked={detectionEnabled}
+            onChange={handleToggleDetection}
+          />
+        </div>
+
+        <div
+          className={`mb-4 rounded-[6px] border px-3 py-2 transition-opacity duration-300 ${
+            !detectionEnabled ? "opacity-50" : ""
+          }`}
+          style={{ backgroundColor: "#fcfcfc", borderColor: "#f2f2f2" }}>
+          <div
+            className="mb-2 text-[12px] font-500"
+            style={{ color: "#8c8c8c" }}>
+            检测配置
+          </div>
+          <div className="flex flex-col gap-2">
+            <ConfigSwitchRow
+              title="是否检测接口"
+              description="开启后仅在存在有效平台时注入接口拦截器"
+              checked={settings.apiDetectionEnabled}
+              onChange={handleToggleApiDetection}
             />
-            <span
-              className={`absolute inset-0 cursor-pointer rounded-[24px] transition-all duration-300 after:absolute after:bottom-[3px] after:left-[3px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.2)] after:transition-transform after:duration-300 after:content-[''] ${
-                detectionEnabled ? "after:translate-x-[20px]" : ""
-              }`}
-              style={{
-                backgroundColor: detectionEnabled ? "#1890ff" : "#d9d9d9"
-              }}></span>
-          </label>
+            <ConfigSwitchRow
+              title="是否自动按域名切换词库"
+              description="开启后按当前页面域名自动匹配平台"
+              checked={settings.autoSwitchByDomain}
+              onChange={handleToggleAutoSwitchByDomain}
+            />
+            <ConfigSwitchRow
+              title="大小写敏感"
+              description="开启后仅匹配大小写完全一致的敏感词"
+              checked={settings.caseSensitive}
+              onChange={handleToggleCaseSensitive}
+            />
+          </div>
         </div>
 
-        <div
-          className={`mb-5 transition-opacity duration-300 ${
-            !detectionEnabled ? "pointer-events-none opacity-50" : ""
-          }`}>
-          <h3
-            className="mb-3 mt-0 text-[14px] font-600"
-            style={{ color: "#262626" }}>
-            {settings.autoSwitchByDomain ? "当前自动匹配平台" : "选择检测平台"}
-          </h3>
-          {platforms.length === 0 ? (
-            <div
-              className="rounded-[6px] border border-dashed px-6 py-6 text-center"
-              style={{
-                backgroundColor: "#fff",
-                borderColor: "#d9d9d9",
-                color: "#8c8c8c"
-              }}>
-              <p className="mb-3 mt-0">暂无平台</p>
-              <button
-                className="cursor-pointer rounded-[4px] border bg-transparent px-4 py-2 text-[13px] transition-all duration-200 hover:bg-[#e6f7ff]"
-                style={{ borderColor: "#1890ff", color: "#1890ff" }}
-                onClick={openOptionsPage}>
-                前往后台页面添加平台
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <select
-                className="w-full appearance-none rounded-[6px] border bg-white bg-no-repeat px-3 py-[10px] pr-8 text-[14px] outline-none transition-colors duration-200 hover:border-[#40a9ff] focus:border-[#1890ff] disabled:cursor-not-allowed"
-                value={selectedPlatform}
-                onChange={(e) => handleSelectChange(e.target.value)}
-                disabled={!detectionEnabled || settings.autoSwitchByDomain}
+        {!settings.autoSwitchByDomain && (
+          <div
+            className={`mb-5 transition-opacity duration-300 ${
+              !detectionEnabled ? "pointer-events-none opacity-50" : ""
+            }`}>
+            <h3
+              className="mb-3 mt-0 text-[14px] font-600"
+              style={{ color: "#262626" }}>
+              选择检测平台
+            </h3>
+            {platforms.length === 0 ? (
+              <div
+                className="rounded-[6px] border border-dashed px-6 py-6 text-center"
                 style={{
+                  backgroundColor: "#fff",
                   borderColor: "#d9d9d9",
-                  backgroundColor: settings.autoSwitchByDomain
-                    ? "#fafafa"
-                    : "#fff",
-                  backgroundImage:
-                    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238c8c8c' d='M6 8L1 3h10z'/%3E%3C/svg%3E\")",
-                  backgroundPosition: "right 12px center"
+                  color: "#8c8c8c"
                 }}>
-                <option value="">-- 请选择平台 --</option>
-                {platforms.map((platform) => (
-                  <option key={platform.id} value={platform.id}>
-                    {platform.id.startsWith("cloud-") ? "☁️ " : ""}
-                    {platform.name} ({platform.words.length} 个词)
-                  </option>
-                ))}
-              </select>
-              {settings.autoSwitchByDomain && detectionEnabled && (
-                <div
-                  className="rounded-[4px] border px-3 py-2"
+                <p className="mb-3 mt-0">暂无平台</p>
+                <button
+                  className="cursor-pointer rounded-[4px] border bg-transparent px-4 py-2 text-[13px] transition-all duration-200 hover:bg-[#e6f7ff]"
+                  style={{ borderColor: "#1890ff", color: "#1890ff" }}
+                  onClick={openOptionsPage}>
+                  前往后台页面添加平台
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <select
+                  className="w-full appearance-none rounded-[6px] border bg-white bg-no-repeat px-3 py-[10px] pr-8 text-[14px] outline-none transition-colors duration-200 hover:border-[#40a9ff] focus:border-[#1890ff] disabled:cursor-not-allowed"
+                  value={selectedPlatform}
+                  onChange={(e) => handleSelectChange(e.target.value)}
+                  disabled={!detectionEnabled}
                   style={{
-                    backgroundColor: "#fff7e6",
-                    borderColor: "#ffd591"
+                    borderColor: "#d9d9d9",
+                    backgroundColor: "#fff",
+                    backgroundImage:
+                      "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238c8c8c' d='M6 8L1 3h10z'/%3E%3C/svg%3E\")",
+                    backgroundPosition: "right 12px center"
                   }}>
-                  <span className="text-[12px]" style={{ color: "#d46b08" }}>
-                    已开启按域名自动切换词库，当前控件仅用于展示自动匹配结果
-                  </span>
-                </div>
-              )}
-              {selectedPlatform && detectionEnabled && (
-                <div
-                  className="flex items-center rounded-[4px] border px-3 py-2"
-                  style={{
-                    backgroundColor: settings.autoSwitchByDomain
-                      ? "#fff7e6"
-                      : "#e6f7ff",
-                    borderColor: settings.autoSwitchByDomain
-                      ? "#ffd591"
-                      : "#91d5ff"
-                  }}>
-                  <span
-                    className="text-[13px] font-500"
+                  <option value="">-- 请选择平台 --</option>
+                  {platforms.map((platform) => (
+                    <option key={platform.id} value={platform.id}>
+                      {platform.id.startsWith("cloud-") ? "☁️ " : ""}
+                      {platform.name} ({platform.words.length} 个词)
+                    </option>
+                  ))}
+                </select>
+                {selectedPlatform && detectionEnabled && (
+                  <div
+                    className="flex items-center rounded-[4px] border px-3 py-2"
                     style={{
-                      color: settings.autoSwitchByDomain ? "#d46b08" : "#1890ff"
+                      backgroundColor: "#e6f7ff",
+                      borderColor: "#91d5ff"
                     }}>
-                    当前平台共 {wordCount} 个敏感词
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div
-          className="rounded-[8px] border p-3"
-          style={{ backgroundColor: "#fff", borderColor: "#e8e8e8" }}>
-          <div
-            className="mb-2 text-[14px] font-500"
-            style={{ color: "#262626" }}>
-            当前配置
+                    <span
+                      className="text-[13px] font-500"
+                      style={{ color: "#1890ff" }}>
+                      当前平台共 {wordCount} 个敏感词
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          <div
-            className="flex flex-col gap-2 text-[12px]"
-            style={{ color: "#595959" }}>
-            <div className="flex items-center justify-between">
-              <span>接口检测</span>
-              <span
-                style={{
-                  color: settings.apiDetectionEnabled ? "#1677ff" : "#8c8c8c"
-                }}>
-                {settings.apiDetectionEnabled ? "已开启" : "已关闭"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>按域名自动切换</span>
-              <span
-                style={{
-                  color: settings.autoSwitchByDomain ? "#1677ff" : "#8c8c8c"
-                }}>
-                {settings.autoSwitchByDomain ? "已开启" : "已关闭"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>大小写敏感</span>
-              <span
-                style={{
-                  color: settings.caseSensitive ? "#1677ff" : "#8c8c8c"
-                }}>
-                {settings.caseSensitive ? "已开启" : "已关闭"}
-              </span>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
 
       <div
@@ -335,11 +346,98 @@ export default function Popup() {
         <p className="m-0 text-center text-[12px]" style={{ color: "#8c8c8c" }}>
           {detectionEnabled
             ? settings.autoSwitchByDomain
-              ? "当前按页面域名自动匹配平台，popup 中的平台控件为只读指示器"
+              ? "当前按页面域名自动匹配平台，配置切换会立即同步到当前页面"
               : "选择平台后，插件会自动检测页面中的敏感词并高亮显示"
             : "检测已暂停，开启后将继续检测"}
         </p>
       </div>
     </div>
+  )
+}
+
+interface ToggleSwitchProps {
+  checked: boolean
+  onChange: () => void
+}
+
+function ToggleSwitch({ checked, onChange }: ToggleSwitchProps) {
+  return (
+    <label className="relative inline-block h-[16px] w-[30px]">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        className="h-0 w-0 opacity-0"
+      />
+      <span
+        className={`absolute inset-0 cursor-pointer rounded-[16px] transition-all duration-300 after:absolute after:bottom-[2px] after:left-[2px] after:h-[12px] after:w-[12px] after:rounded-full after:bg-white after:shadow-[0_1px_2px_rgba(0,0,0,0.18)] after:transition-transform after:duration-300 after:content-[''] ${
+          checked ? "after:translate-x-[14px]" : ""
+        }`}
+        style={{ backgroundColor: checked ? "#1890ff" : "#d9d9d9" }}></span>
+    </label>
+  )
+}
+
+interface ConfigSwitchRowProps {
+  title: string
+  description: string
+  checked: boolean
+  onChange: (checked: boolean) => void | Promise<void>
+}
+
+function ConfigSwitchRow({
+  title,
+  description,
+  checked,
+  onChange
+}: ConfigSwitchRowProps) {
+  return (
+    <div
+      className="flex items-center justify-between rounded-[6px] border px-2 py-[5px]"
+      style={{
+        borderColor: "#f5f5f5",
+        backgroundColor: "#ffffff",
+        gap: "10px",
+        minHeight: "34px"
+      }}>
+      <div className="min-w-0 flex flex-1 items-center gap-2">
+        <div className="text-[12px] font-500" style={{ color: "#595959" }}>
+          {title}
+        </div>
+        <HelpTip content={description} />
+      </div>
+      <ToggleSwitch
+        checked={checked}
+        onChange={() => void onChange(!checked)}
+      />
+    </div>
+  )
+}
+
+interface HelpTipProps {
+  content: string
+}
+
+function HelpTip({ content }: HelpTipProps) {
+  return (
+    <span className="group relative flex shrink-0 items-center">
+      <span
+        aria-label={content}
+        className="flex h-[14px] w-[14px] items-center justify-center rounded-full text-[10px] font-600"
+        style={{
+          border: "1px solid #e5e5e5",
+          color: "#8c8c8c",
+          backgroundColor: "#fafafa",
+          cursor: "help",
+          lineHeight: 1
+        }}>
+        ?
+      </span>
+      <span
+        className="pointer-events-none absolute bottom-[18px] left-1/2 z-10 hidden w-[168px] -translate-x-1/2 rounded-[6px] px-2 py-[6px] text-[11px] leading-[1.4] text-white shadow-[0_6px_18px_rgba(0,0,0,0.18)] group-hover:block"
+        style={{ backgroundColor: "rgba(38, 38, 38, 0.92)" }}>
+        {content}
+      </span>
+    </span>
   )
 }

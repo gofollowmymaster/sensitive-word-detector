@@ -27,6 +27,24 @@ interface PlatformResult {
  * 使用新接口一次性获取所有平台数据
  */
 async function syncAllPlatforms(): Promise<SyncAllPlatformsResult> {
+  if (!API_CONFIG.BASE_URL) {
+    return {
+      success: false,
+      totalAdded: 0,
+      platformResults: [],
+      message: "未配置云端同步 API 地址，请先设置 PLASMO_PUBLIC_API_BASE_URL"
+    }
+  }
+
+  if (!API_CONFIG.AUTH_KEY) {
+    return {
+      success: false,
+      totalAdded: 0,
+      platformResults: [],
+      message: "未配置云端同步认证信息，请先设置 PLASMO_PUBLIC_API_AUTH_KEY"
+    }
+  }
+
   const response = await httpClient.post<AplusResponsePresetWords>(
     API_CONFIG.ENDPOINTS.PRESET_WORDS
   )
@@ -40,7 +58,17 @@ async function syncAllPlatforms(): Promise<SyncAllPlatformsResult> {
     }
   }
 
-  const { platforms } = response.body
+  const platforms = response.body?.platforms
+
+  if (!Array.isArray(platforms)) {
+    return {
+      success: false,
+      totalAdded: 0,
+      platformResults: [],
+      message: "云端同步返回的数据格式不正确"
+    }
+  }
+
   const platformResults = platforms.map(transformPlatformData)
   const totalAdded = platformResults.reduce(
     (sum, result) => sum + result.words.length,

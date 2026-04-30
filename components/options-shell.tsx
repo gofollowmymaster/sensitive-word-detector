@@ -52,26 +52,27 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
           trigger={null}
           width={228}>
           <div className="flex h-full flex-col gap-3 rounded-[20px] border border-[rgba(148,163,184,0.18)] bg-[rgba(255,255,255,0.92)] px-[10px] py-3 shadow-[0_18px_48px_rgba(15,23,42,0.08)] [backdrop-filter:blur(18px)]">
-            <div className="flex min-h-[32px] items-center justify-between gap-2">
+            <div className="flex min-h-[32px] items-center justify-between gap-1">
               {!collapsed ? (
-                <div className="flex min-w-0 flex-col gap-[2px]">
-                  <Typography.Title
-                    className="m-0! text-[#0f172a]! leading-[1.2]!"
-                    level={5}>
-                    {title}
-                  </Typography.Title>
-                  {subtitle ? (
-                    <Typography.Text
-                      className="m-0! overflow-hidden text-ellipsis whitespace-nowrap text-[12px] leading-[1.3] text-[#667085]!"
-                      type="secondary">
-                      {subtitle}
-                    </Typography.Text>
-                  ) : null}
+                <div className="flex min-w-0 items-center gap-2">
+                  <SidebarLogo />
+                  <div className="flex min-w-0 flex-col gap-[2px]">
+                    <Typography.Title
+                      className="m-0! text-[#0f172a]! leading-[1.2]!"
+                      level={5}>
+                      {title}
+                    </Typography.Title>
+                    {subtitle ? (
+                      <Typography.Text
+                        className="m-0! overflow-hidden text-ellipsis whitespace-nowrap text-[12px] leading-[1.3] text-[#667085]!"
+                        type="secondary">
+                        {subtitle}
+                      </Typography.Text>
+                    ) : null}
+                  </div>
                 </div>
               ) : (
-                <div className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[linear-gradient(135deg,#dbeafe_0%,#c7d2fe_100%)] font-700 text-[#1e293b]">
-                  {title.slice(0, 1)}
-                </div>
+                <SidebarLogo />
               )}
               <Button
                 aria-label={collapsed ? "展开菜单" : "折叠菜单"}
@@ -86,7 +87,9 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
               items={menuItems}
               selectedKeys={[activeKey]}
               onClick={({ key }) => {
-                const item = items.find((currentItem) => currentItem.key === key)
+                const item = items.find(
+                  (currentItem) => currentItem.key === key
+                )
                 if (item) {
                   onSelect(item)
                 }
@@ -100,6 +103,25 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
           </div>
         </Layout.Content>
       </Layout>
+    </div>
+  )
+}
+
+function SidebarLogo() {
+  return (
+    <div className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[linear-gradient(135deg,#eef4ff_0%,#fff6e8_100%)] shadow-[0_4px_12px_rgba(15,23,42,0.08)]">
+      <svg width="28" height="28" viewBox="0 0 512 512" fill="none">
+        <path d="M164 364L245 135H302L221 364H164Z" fill="#272A33" />
+        <path
+          d="M228 364L268 250H336L376 364H308L286 297H284L262 364H228Z"
+          fill="#272A33"
+        />
+        <path
+          d="M327 139H364V186H411V223H364V270H327V223H280V186H327V139Z"
+          fill="#1677FF"
+        />
+        <circle cx="352" cy="335" r="18" fill="#FF9F1C" />
+      </svg>
     </div>
   )
 }

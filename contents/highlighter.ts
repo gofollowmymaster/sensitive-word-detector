@@ -3,10 +3,7 @@ import { DEFAULT_HIGHLIGHT_COLOR, HIGHLIGHT_CLASS_NAME } from "~constants"
 export class Highlighter {
   private color: string
   private className: string
-  private activeBackgroundColor = "#f97316"
-  private activeTextColor = "#fff"
-  private activeBorderColor = "#c2410c"
-  private activeShadow = "0 0 0 3px rgba(249, 115, 22, 0.32)"
+  private activeBackgroundColor = "#f59e0b"
   private activeHighlightIndex = -1
 
   constructor(
@@ -145,27 +142,32 @@ export class Highlighter {
 
   private getHighlights(): HTMLElement[] {
     return Array.from(
-      document.querySelectorAll<HTMLElement>(`[data-sensitive-highlight="true"]`)
+      document.querySelectorAll<HTMLElement>(
+        `[data-sensitive-highlight="true"]`
+      )
     )
   }
 
   private applyBaseStyles(mark: HTMLElement) {
+    mark.style.display = "inline"
     mark.style.backgroundColor = this.color
-    mark.style.color = "#5f3200"
-    mark.style.padding = "1px 4px"
-    mark.style.borderRadius = "3px"
-    mark.style.fontWeight = "700"
-    mark.style.boxShadow = "0 0 0 1px rgba(217, 119, 6, 0.18)"
-    mark.style.border = "1px solid #f59e0b"
-    mark.style.transform = "translateY(0)"
+    mark.style.color = "inherit"
+    mark.style.padding = "0"
+    mark.style.margin = "0"
+    mark.style.border = "none"
+    mark.style.borderRadius = "0"
+    mark.style.boxShadow = "none"
+    mark.style.fontWeight = "inherit"
+    mark.style.lineHeight = "inherit"
+    mark.style.transform = "none"
   }
 
   private applyActiveStyles(mark: HTMLElement) {
     mark.style.backgroundColor = this.activeBackgroundColor
-    mark.style.color = this.activeTextColor
-    mark.style.border = `1px solid ${this.activeBorderColor}`
-    mark.style.boxShadow = this.activeShadow
-    mark.style.transform = "translateY(-1px)"
+    mark.style.color = "inherit"
+    mark.style.border = "none"
+    mark.style.boxShadow = "none"
+    mark.style.transform = "none"
   }
 
   clearHighlights(container: Element = document.body): void {

@@ -1,5 +1,10 @@
-import { DeleteOutlined, GlobalOutlined, ReloadOutlined } from "@ant-design/icons"
 import {
+  DeleteOutlined,
+  GlobalOutlined,
+  ReloadOutlined
+} from "@ant-design/icons"
+import {
+  Alert,
   Button,
   Card,
   Popconfirm,
@@ -11,7 +16,9 @@ import {
 import type { ColumnsType } from "antd/es/table"
 import { useState } from "react"
 
+import { API_CONFIG } from "~constants"
 import type { Platform } from "~types"
+
 import { AddPlatformModal } from "./add-platform-modal"
 
 interface PlatformManagementTabProps {
@@ -38,6 +45,9 @@ export function PlatformManagementTab({
   onReset
 }: PlatformManagementTabProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
+  const cloudSyncConfigured = Boolean(
+    API_CONFIG.BASE_URL && API_CONFIG.AUTH_KEY
+  )
 
   const handleAddPlatform = async (values: {
     name: string
@@ -101,11 +111,7 @@ export function PlatformManagementTab({
               okText="删除"
               cancelText="取消"
               onConfirm={() => onDeletePlatform(platform.id)}>
-              <Button
-                danger
-                icon={<DeleteOutlined />}
-                size="small"
-                type="text">
+              <Button danger icon={<DeleteOutlined />} size="small" type="text">
                 删除
               </Button>
             </Popconfirm>
@@ -118,6 +124,15 @@ export function PlatformManagementTab({
   return (
     <Space direction="vertical" size={16} style={{ display: "flex" }}>
       <Card>
+        {!cloudSyncConfigured ? (
+          <Alert
+            message="云端同步未配置"
+            description="请在 .env 中配置 PLASMO_PUBLIC_API_BASE_URL 和 PLASMO_PUBLIC_API_AUTH_KEY 后再使用手动同步。"
+            showIcon
+            style={{ marginBottom: 16 }}
+            type="warning"
+          />
+        ) : null}
         <div
           style={{
             alignItems: "flex-start",
@@ -135,6 +150,7 @@ export function PlatformManagementTab({
           </div>
           <Space>
             <Button
+              disabled={!cloudSyncConfigured}
               icon={<ReloadOutlined />}
               loading={isSyncing}
               onClick={onSync}
