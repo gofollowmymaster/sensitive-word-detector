@@ -1,16 +1,17 @@
+import { STORAGE_KEYS } from "~constants"
 import { apiDetector } from "~services/api-detector"
 import { wordStorage } from "~storage/word-storage"
 import type {
   ApiDetectionResult,
   ApiInterceptorMessage,
-  ApiRequestInfo,
-  ApiResponseInfo,
   Platform
 } from "~types"
 import { DomainMatcher } from "~utils/domain-matcher"
 
 import { apiDetectionStore } from "./lib/api-detection-store"
 import { startApiInterceptorBridge } from "./lib/api-interceptor-bridge"
+
+let bridgeStarted = false
 
 function dispatchApiResultsChanged(result?: ApiDetectionResult) {
   window.dispatchEvent(
@@ -23,7 +24,55 @@ function dispatchApiResultsChanged(result?: ApiDetectionResult) {
   )
 }
 
+function clearApiDetectionState() {
+  apiDetectionStore.clearPendingRequests()
+  apiDetectionStore.clearResults()
+  dispatchApiResultsChanged()
+}
+
+async function getActiveApiPlatform(): Promise<Platform | null> {
+  const [detectionEnabled, apiDetectionEnabled] = await Promise.all([
+    wordStorage.isDetectionEnabled(),
+    wordStorage.isApiDetectionEnabled()
+  ])
+
+  if (!detectionEnabled || !apiDetectionEnabled) {
+    return null
+  }
+
+  const currentDomain = DomainMatcher.getCurrentDomain()
+  const platform = await wordStorage.resolveActivePlatform(currentDomain)
+
+  if (!platform) {
+    return null
+  }
+
+  const enabledWords = platform.words.filter((word) => word.enabled !== false)
+  return enabledWords.length > 0 ? platform : null
+}
+
+async function refreshApiDetectionState() {
+  const platform = await getActiveApiPlatform()
+
+  if (!platform) {
+    clearApiDetectionState()
+    return
+  }
+
+  if (!bridgeStarted) {
+    startApiInterceptorBridge((message) => {
+      void handleInterceptorMessage(message)
+    })
+    bridgeStarted = true
+  }
+}
+
 async function handleInterceptorMessage(message: ApiInterceptorMessage) {
+  const platform = await getActiveApiPlatform()
+  if (!platform) {
+    return
+  }
+
   if (message.type === "api-request") {
     apiDetectionStore.addPendingRequest({
       id: message.data.requestId,
@@ -35,25 +84,19 @@ async function handleInterceptorMessage(message: ApiInterceptorMessage) {
     return
   }
 
-  const request = apiDetectionStore.consumePendingRequest(message.data.requestId)
+  const request = apiDetectionStore.consumePendingRequest(
+    message.data.requestId
+  )
   if (!request) {
-    return
-  }
-
-  const detectionEnabled = await wordStorage.isDetectionEnabled()
-  if (!detectionEnabled) {
-    return
-  }
-
-  const platform = await getMatchingPlatformByUrl(message.data.url)
-  if (!platform || platform.words.length === 0) {
     return
   }
 
   const caseSensitive = await wordStorage.isCaseSensitive()
 
   apiDetector.init(
-    platform.words.filter((word) => word.enabled !== false).map((word) => word.word),
+    platform.words
+      .filter((word) => word.enabled !== false)
+      .map((word) => word.word),
     { caseSensitive }
   )
 
@@ -75,17 +118,6 @@ async function handleInterceptorMessage(message: ApiInterceptorMessage) {
   dispatchApiResultsChanged(result)
 }
 
-async function getMatchingPlatformByUrl(url: string): Promise<Platform | null> {
-  const requestDomain = DomainMatcher.extractDomain(url)
-  if (!requestDomain) {
-    return null
-  }
-
-  const platforms = await wordStorage.getPlatforms()
-  const [platform] = DomainMatcher.findMatchingPlatforms(platforms, requestDomain)
-  return platform || null
-}
-
 function handleRuntimeMessages() {
   chrome.runtime.onMessage.addListener((message) => {
     const msg = message as {
@@ -95,28 +127,46 @@ function handleRuntimeMessages() {
     }
 
     if (msg.type === "TOGGLE_DETECTION" && msg.enabled === false) {
-      apiDetectionStore.clearPendingRequests()
-      apiDetectionStore.clearResults()
-      dispatchApiResultsChanged()
+      clearApiDetectionState()
+    }
+
+    if (
+      msg.type === "TOGGLE_DETECTION" ||
+      msg.type === "PLATFORM_CHANGED" ||
+      msg.type === "REFRESH_WORDS"
+    ) {
+      void refreshApiDetectionState()
     }
 
     if (msg.type === "PLATFORM_CLEARED") {
-      apiDetectionStore.clearPendingRequests()
-      apiDetectionStore.clearResults()
-      dispatchApiResultsChanged()
+      clearApiDetectionState()
     }
 
     if (msg.type === "CASE_SENSITIVE_CHANGED") {
-      apiDetectionStore.clearPendingRequests()
-      apiDetectionStore.clearResults()
-      dispatchApiResultsChanged()
+      clearApiDetectionState()
+    }
+  })
+}
+
+function handleStorageChanges() {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local") {
+      return
+    }
+
+    if (
+      changes[STORAGE_KEYS.DETECTION_ENABLED] ||
+      changes[STORAGE_KEYS.API_DETECTION_ENABLED] ||
+      changes[STORAGE_KEYS.AUTO_SWITCH_BY_DOMAIN] ||
+      changes[STORAGE_KEYS.CURRENT_PLATFORM]
+    ) {
+      void refreshApiDetectionState()
     }
   })
 }
 
 export function startApiDetection() {
-  startApiInterceptorBridge((message) => {
-    void handleInterceptorMessage(message)
-  })
   handleRuntimeMessages()
+  handleStorageChanges()
+  void refreshApiDetectionState()
 }

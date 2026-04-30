@@ -3,32 +3,32 @@ import "../styles/uno.css"
 import { useEffect, useState } from "react"
 
 import { wordStorage } from "~storage/word-storage"
-import type { Platform } from "~types"
+import type { DetectionSettings, Platform } from "~types"
 
 export default function Popup() {
   const [platforms, setPlatforms] = useState<Platform[]>([])
   const [selectedPlatform, setSelectedPlatform] = useState<string>("")
   const [detectionEnabled, setDetectionEnabled] = useState<boolean>(true)
-  const [caseSensitive, setCaseSensitive] = useState<boolean>(false)
+  const [settings, setSettings] = useState<DetectionSettings>({
+    apiDetectionEnabled: false,
+    autoSwitchByDomain: false,
+    caseSensitive: false
+  })
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    loadData()
+    void loadData()
 
-    // 监听窗口获得焦点事件，当用户打开popup时重新加载数据
     const handleFocus = () => {
-      loadData()
+      void loadData()
     }
 
     window.addEventListener("focus", handleFocus)
 
-    // 监听来自 background 的平台变化消息
     const messageListener = (message: any) => {
       if (message.type === "PLATFORM_CHANGED") {
-        console.log("[Popup] 收到平台变化消息:", message)
         setSelectedPlatform(message.platformId)
       } else if (message.type === "PLATFORM_CLEARED") {
-        console.log("[Popup] 收到平台清除消息")
         setSelectedPlatform("")
       }
     }
@@ -43,27 +43,30 @@ export default function Popup() {
 
   const loadData = async () => {
     setLoading(true)
-    const [data, enabled, nextCaseSensitive] = await Promise.all([
+
+    const [data, enabled, detectionSettings] = await Promise.all([
       wordStorage.getPlatforms(),
       wordStorage.isDetectionEnabled(),
-      wordStorage.isCaseSensitive()
+      wordStorage.getDetectionSettings()
     ])
+
     setPlatforms(data)
     setDetectionEnabled(enabled)
-    setCaseSensitive(nextCaseSensitive)
+    setSettings(detectionSettings)
 
-    // 从 background 获取当前平台
     try {
       const response = await chrome.runtime.sendMessage({
         type: "GET_CURRENT_PLATFORM"
       })
-      console.log("[Popup] 当前平台:", response)
       if (response?.platformId) {
         setSelectedPlatform(response.platformId)
+      } else {
+        setSelectedPlatform("")
       }
-    } catch (e) {
-      console.log("[Popup] 获取当前平台失败:", e)
+    } catch {
+      setSelectedPlatform("")
     }
+
     setLoading(false)
   }
 
@@ -72,7 +75,6 @@ export default function Popup() {
     await wordStorage.setDetectionEnabled(newEnabled)
     setDetectionEnabled(newEnabled)
 
-    // 通知 content script
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
     if (tabs[0]?.id) {
       chrome.tabs.sendMessage(tabs[0].id, {
@@ -82,47 +84,32 @@ export default function Popup() {
     }
   }
 
-  const handleToggleCaseSensitive = async () => {
-    const nextCaseSensitive = !caseSensitive
-    await wordStorage.setCaseSensitive(nextCaseSensitive)
-    setCaseSensitive(nextCaseSensitive)
-
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-    if (tabs[0]?.id) {
-      chrome.tabs.sendMessage(tabs[0].id, {
-        type: "CASE_SENSITIVE_CHANGED",
-        caseSensitive: nextCaseSensitive
-      })
-    }
-  }
-
   const handleSelectChange = async (platformId: string) => {
-    console.log("[Popup] 手动切换平台:", platformId)
+    if (settings.autoSwitchByDomain) {
+      return
+    }
 
-    // 通过 background 设置当前平台
     try {
       const response = await chrome.runtime.sendMessage({
         type: "SET_CURRENT_PLATFORM",
         platformId
       })
-      console.log("[Popup] 设置平台结果:", response)
 
       if (response?.success) {
         setSelectedPlatform(platformId)
 
-        // 启用选中的平台，禁用其他平台
-        for (const p of platforms) {
-          const shouldBeEnabled = p.id === platformId
-          if (p.enabled !== shouldBeEnabled) {
-            await wordStorage.togglePlatform(p.id)
+        if (platformId) {
+          for (const platform of platforms) {
+            const shouldBeEnabled = platform.id === platformId
+            if (platform.enabled !== shouldBeEnabled) {
+              await wordStorage.togglePlatform(platform.id)
+            }
           }
         }
 
-        // 重新加载平台数据
         const data = await wordStorage.getPlatforms()
         setPlatforms(data)
 
-        // 通知 content script 更新
         const tabs = await chrome.tabs.query({
           active: true,
           currentWindow: true
@@ -135,8 +122,8 @@ export default function Popup() {
           }
         }
       }
-    } catch (e) {
-      console.error("[Popup] 设置平台失败:", e)
+    } catch (error) {
+      console.error("[Popup] 设置平台失败:", error)
     }
   }
 
@@ -144,7 +131,9 @@ export default function Popup() {
     chrome.runtime.openOptionsPage()
   }
 
-  const currentPlatform = platforms.find((p) => p.id === selectedPlatform)
+  const currentPlatform = platforms.find(
+    (platform) => platform.id === selectedPlatform
+  )
   const wordCount = currentPlatform?.words.length || 0
 
   if (loading) {
@@ -190,7 +179,6 @@ export default function Popup() {
       </div>
 
       <div className="p-4">
-        {/* 检测开关 */}
         <div
           className="mb-5 flex items-center justify-between rounded-[8px] border p-3"
           style={{ backgroundColor: "#fff", borderColor: "#e8e8e8" }}>
@@ -215,44 +203,13 @@ export default function Popup() {
         </div>
 
         <div
-          className="mb-5 flex items-center justify-between rounded-[8px] border p-3"
-          style={{ backgroundColor: "#fff", borderColor: "#e8e8e8" }}>
-          <div className="flex flex-col gap-1">
-            <span
-              className="text-[14px] font-500"
-              style={{ color: "#262626" }}>
-              大小写敏感
-            </span>
-            <span className="text-[12px]" style={{ color: "#8c8c8c" }}>
-              开启后仅匹配大小写完全一致的敏感词
-            </span>
-          </div>
-          <label className="relative inline-block h-[24px] w-[44px]">
-            <input
-              type="checkbox"
-              checked={caseSensitive}
-              onChange={handleToggleCaseSensitive}
-              className="h-0 w-0 opacity-0"
-            />
-            <span
-              className={`absolute inset-0 cursor-pointer rounded-[24px] transition-all duration-300 after:absolute after:bottom-[3px] after:left-[3px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.2)] after:transition-transform after:duration-300 after:content-[''] ${
-                caseSensitive ? "after:translate-x-[20px]" : ""
-              }`}
-              style={{
-                backgroundColor: caseSensitive ? "#1890ff" : "#d9d9d9"
-              }}></span>
-          </label>
-        </div>
-
-        {/* 平台选择 */}
-        <div
-          className={`transition-opacity duration-300 ${
+          className={`mb-5 transition-opacity duration-300 ${
             !detectionEnabled ? "pointer-events-none opacity-50" : ""
           }`}>
           <h3
             className="mb-3 mt-0 text-[14px] font-600"
             style={{ color: "#262626" }}>
-            选择检测平台
+            {settings.autoSwitchByDomain ? "当前自动匹配平台" : "选择检测平台"}
           </h3>
           {platforms.length === 0 ? (
             <div
@@ -276,10 +233,12 @@ export default function Popup() {
                 className="w-full appearance-none rounded-[6px] border bg-white bg-no-repeat px-3 py-[10px] pr-8 text-[14px] outline-none transition-colors duration-200 hover:border-[#40a9ff] focus:border-[#1890ff] disabled:cursor-not-allowed"
                 value={selectedPlatform}
                 onChange={(e) => handleSelectChange(e.target.value)}
-                disabled={!detectionEnabled}
+                disabled={!detectionEnabled || settings.autoSwitchByDomain}
                 style={{
                   borderColor: "#d9d9d9",
-                  backgroundColor: "#fff",
+                  backgroundColor: settings.autoSwitchByDomain
+                    ? "#fafafa"
+                    : "#fff",
                   backgroundImage:
                     "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238c8c8c' d='M6 8L1 3h10z'/%3E%3C/svg%3E\")",
                   backgroundPosition: "right 12px center"
@@ -292,22 +251,81 @@ export default function Popup() {
                   </option>
                 ))}
               </select>
+              {settings.autoSwitchByDomain && detectionEnabled && (
+                <div
+                  className="rounded-[4px] border px-3 py-2"
+                  style={{
+                    backgroundColor: "#fff7e6",
+                    borderColor: "#ffd591"
+                  }}>
+                  <span className="text-[12px]" style={{ color: "#d46b08" }}>
+                    已开启按域名自动切换词库，当前控件仅用于展示自动匹配结果
+                  </span>
+                </div>
+              )}
               {selectedPlatform && detectionEnabled && (
                 <div
                   className="flex items-center rounded-[4px] border px-3 py-2"
                   style={{
-                    backgroundColor: "#e6f7ff",
-                    borderColor: "#91d5ff"
+                    backgroundColor: settings.autoSwitchByDomain
+                      ? "#fff7e6"
+                      : "#e6f7ff",
+                    borderColor: settings.autoSwitchByDomain
+                      ? "#ffd591"
+                      : "#91d5ff"
                   }}>
                   <span
                     className="text-[13px] font-500"
-                    style={{ color: "#1890ff" }}>
+                    style={{
+                      color: settings.autoSwitchByDomain ? "#d46b08" : "#1890ff"
+                    }}>
                     当前平台共 {wordCount} 个敏感词
                   </span>
                 </div>
               )}
             </div>
           )}
+        </div>
+
+        <div
+          className="rounded-[8px] border p-3"
+          style={{ backgroundColor: "#fff", borderColor: "#e8e8e8" }}>
+          <div
+            className="mb-2 text-[14px] font-500"
+            style={{ color: "#262626" }}>
+            当前配置
+          </div>
+          <div
+            className="flex flex-col gap-2 text-[12px]"
+            style={{ color: "#595959" }}>
+            <div className="flex items-center justify-between">
+              <span>接口检测</span>
+              <span
+                style={{
+                  color: settings.apiDetectionEnabled ? "#1677ff" : "#8c8c8c"
+                }}>
+                {settings.apiDetectionEnabled ? "已开启" : "已关闭"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>按域名自动切换</span>
+              <span
+                style={{
+                  color: settings.autoSwitchByDomain ? "#1677ff" : "#8c8c8c"
+                }}>
+                {settings.autoSwitchByDomain ? "已开启" : "已关闭"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>大小写敏感</span>
+              <span
+                style={{
+                  color: settings.caseSensitive ? "#1677ff" : "#8c8c8c"
+                }}>
+                {settings.caseSensitive ? "已开启" : "已关闭"}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -316,7 +334,9 @@ export default function Popup() {
         style={{ backgroundColor: "#fff", borderColor: "#e8e8e8" }}>
         <p className="m-0 text-center text-[12px]" style={{ color: "#8c8c8c" }}>
           {detectionEnabled
-            ? "选择平台后，插件会自动检测页面中的敏感词并高亮显示"
+            ? settings.autoSwitchByDomain
+              ? "当前按页面域名自动匹配平台，popup 中的平台控件为只读指示器"
+              : "选择平台后，插件会自动检测页面中的敏感词并高亮显示"
             : "检测已暂停，开启后将继续检测"}
         </p>
       </div>

@@ -22,6 +22,7 @@ export const FloatingPanel: React.FC = () => {
     PANEL_DEFAULT_POSITION
   )
   const [visible, setVisible] = useState(false)
+  const [isPointerDown, setIsPointerDown] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const currentPlatformRef = useRef<Platform | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -31,6 +32,8 @@ export const FloatingPanel: React.FC = () => {
     right: number
     top: number
   } | null>(null)
+  const hasDraggedRef = useRef(false)
+  const suppressToggleRef = useRef(false)
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -52,9 +55,7 @@ export const FloatingPanel: React.FC = () => {
     loadSettings()
 
     const handleDetection = (event: CustomEvent<DetectionStats>) => {
-      const customEvent = event
-      setStats(customEvent.detail)
-      // 只有在匹配到平台时才显示浮窗
+      setStats(event.detail)
       if (currentPlatformRef.current) {
         setVisible(true)
       }
@@ -67,10 +68,8 @@ export const FloatingPanel: React.FC = () => {
     const handlePlatformChange = (
       event: CustomEvent<{ platform: Platform | null }>
     ) => {
-      const customEvent = event
-      const platform = customEvent.detail.platform
+      const platform = event.detail.platform
       currentPlatformRef.current = platform
-      // 只有当匹配到平台时才显示面板
       setVisible(!!platform)
     }
 
@@ -98,86 +97,168 @@ export const FloatingPanel: React.FC = () => {
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
-    if (panelRef.current) {
-      setIsDragging(true)
-      const rect = panelRef.current.getBoundingClientRect()
-      dragStartRef.current = {
-        x: e.clientX,
-        y: e.clientY,
-        right: window.innerWidth - rect.right,
-        top: rect.top
-      }
+    if (!panelRef.current) {
+      return
+    }
+
+    setIsPointerDown(true)
+    setIsDragging(false)
+    hasDraggedRef.current = false
+
+    const rect = panelRef.current.getBoundingClientRect()
+    dragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      right: window.innerWidth - rect.right,
+      top: rect.top
     }
   }, [])
 
   const handleMouseMove = useCallback(
     (e: MouseEvent) => {
-      if (isDragging && dragStartRef.current) {
-        const deltaX = dragStartRef.current.x - e.clientX
-        const deltaY = e.clientY - dragStartRef.current.y
-        const newPosition = {
-          right: `${Math.max(0, dragStartRef.current.right + deltaX)}px`,
-          top: `${Math.max(0, dragStartRef.current.top + deltaY)}px`
-        }
-        setPosition(newPosition)
+      if (!isPointerDown || !dragStartRef.current) {
+        return
       }
+
+      const deltaX = dragStartRef.current.x - e.clientX
+      const deltaY = e.clientY - dragStartRef.current.y
+      const movedDistance = Math.hypot(deltaX, deltaY)
+
+      if (!hasDraggedRef.current && movedDistance > 4) {
+        hasDraggedRef.current = true
+        setIsDragging(true)
+      }
+
+      if (!hasDraggedRef.current) {
+        return
+      }
+
+      setPosition({
+        right: `${Math.max(0, dragStartRef.current.right + deltaX)}px`,
+        top: `${Math.max(0, dragStartRef.current.top + deltaY)}px`
+      })
     },
-    [isDragging]
+    [isPointerDown]
   )
 
   const handleMouseUp = useCallback(() => {
-    if (isDragging) {
-      setIsDragging(false)
-      try {
+    if (!isPointerDown) {
+      return
+    }
+
+    setIsPointerDown(false)
+    const shouldSavePosition = hasDraggedRef.current
+    setIsDragging(false)
+
+    if (shouldSavePosition) {
+      suppressToggleRef.current = true
+      window.setTimeout(() => {
+        suppressToggleRef.current = false
+      }, 0)
+    }
+
+    try {
+      if (shouldSavePosition) {
         chrome.storage.local.set({ [STORAGE_KEYS.PANEL_POSITION]: position })
-      } catch (error) {
+      }
+    } catch (error) {
+      if (shouldSavePosition) {
         console.error("[敏感词检测器] 保存位置失败:", error)
       }
     }
-  }, [isDragging, position])
+
+    dragStartRef.current = null
+    hasDraggedRef.current = false
+  }, [isPointerDown, position])
 
   useEffect(() => {
-    if (isDragging) {
-      document.addEventListener("mousemove", handleMouseMove)
-      document.addEventListener("mouseup", handleMouseUp)
-      return () => {
-        document.removeEventListener("mousemove", handleMouseMove)
-        document.removeEventListener("mouseup", handleMouseUp)
-      }
+    if (!isPointerDown) {
+      return
     }
-  }, [isDragging, handleMouseMove, handleMouseUp])
 
-  if (!visible) return null
+    document.addEventListener("mousemove", handleMouseMove)
+    document.addEventListener("mouseup", handleMouseUp)
+
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove)
+      document.removeEventListener("mouseup", handleMouseUp)
+    }
+  }, [isPointerDown, handleMouseMove, handleMouseUp])
+
+  const handleToggleCollapse = useCallback(() => {
+    if (suppressToggleRef.current) {
+      return
+    }
+
+    setCollapsed((current) => !current)
+  }, [])
+
+  if (!visible) {
+    return null
+  }
+
+  if (collapsed) {
+    return (
+      <div
+        ref={panelRef}
+        style={{
+          position: "fixed",
+          display: "inline-flex",
+          overflow: "visible",
+          right: position.right,
+          top: position.top,
+          zIndex: 2147483647,
+          fontSize: "14px",
+          lineHeight: 1.5,
+          fontFamily:
+            "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          userSelect: "none",
+          cursor: isDragging ? "grabbing" : "default"
+        }}>
+        <PanelHeader
+          collapsed
+          isDragging={isDragging}
+          currentPlatform={currentPlatformRef.current}
+          pageDetectionTotal={stats.totalCount}
+          onToggleCollapse={handleToggleCollapse}
+          onMouseDown={handleMouseDown}
+        />
+      </div>
+    )
+  }
 
   return (
     <div
       ref={panelRef}
       style={{
         position: "fixed",
+        overflow: "hidden",
         right: position.right,
         top: position.top,
         zIndex: 2147483647,
-        backgroundColor: "#fff",
+        width: "296px",
         borderRadius: "8px",
-        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
         border: "1px solid #e8e8e8",
-        minWidth: collapsed ? "120px" : "280px",
-        maxWidth: "320px",
+        backgroundColor: "#ffffff",
+        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+        fontSize: "14px",
+        lineHeight: 1.5,
         fontFamily:
           "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-        fontSize: "14px",
-        lineHeight: "1.5",
         userSelect: "none",
         cursor: isDragging ? "grabbing" : "default"
       }}>
       <PanelHeader
-        collapsed={collapsed}
+        collapsed={false}
         isDragging={isDragging}
         currentPlatform={currentPlatformRef.current}
-        onToggleCollapse={() => setCollapsed(!collapsed)}
+        pageDetectionTotal={stats.totalCount}
+        onToggleCollapse={handleToggleCollapse}
         onMouseDown={handleMouseDown}
       />
-      {!collapsed && <PanelContent stats={stats} />}
+      <div style={{ overflow: "hidden" }}>
+        <PanelContent stats={stats} />
+      </div>
     </div>
   )
 }

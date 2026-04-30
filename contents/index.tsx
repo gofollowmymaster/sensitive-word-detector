@@ -1,5 +1,7 @@
 import type { PlasmoCSConfig, PlasmoGetShadowHostId } from "plasmo"
 
+import "../styles/uno.css"
+
 import { startApiDetection } from "./api-detection-engine"
 import { FloatingPanel } from "./components/FloatingPanel"
 import { startDetection } from "./detection-engine"

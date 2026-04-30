@@ -4,6 +4,8 @@ export const STORAGE_KEYS = {
   PANEL_POSITION: "panel_position",
   PANEL_COLLAPSED: "panel_collapsed",
   DETECTION_ENABLED: "detection_enabled",
+  API_DETECTION_ENABLED: "api_detection_enabled",
+  AUTO_SWITCH_BY_DOMAIN: "auto_switch_by_domain",
   CASE_SENSITIVE: "case_sensitive",
   CLOUD_WORDS: "cloud_words",
   LAST_SYNC_TIME: "last_sync_time",

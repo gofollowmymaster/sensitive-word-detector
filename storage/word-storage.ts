@@ -4,6 +4,7 @@ import type {
   CloudPlatformLocalWords,
   CloudWord,
   CloudWordsBySupplier,
+  DetectionSettings,
   Platform,
   SensitiveWord,
   SyncResult,
@@ -84,7 +85,9 @@ class WordStorage {
     const missingDefaultPlatforms = DEFAULT_WORD_LIBRARY.platforms
       .filter(
         (defaultPlatform) =>
-          !mergedPlatforms.some((platform) => platform.id === defaultPlatform.id)
+          !mergedPlatforms.some(
+            (platform) => platform.id === defaultPlatform.id
+          )
       )
       .map((platform) => this.normalizePlatform(platform))
 
@@ -103,6 +106,52 @@ class WordStorage {
   async getPlatforms(): Promise<Platform[]> {
     const library = await this.getMergedLibrary()
     return library.platforms
+  }
+
+  async getPlatformById(platformId: string): Promise<Platform | null> {
+    if (!platformId) {
+      return null
+    }
+
+    const platforms = await this.getPlatforms()
+    return platforms.find((platform) => platform.id === platformId) || null
+  }
+
+  async getCurrentPlatformId(): Promise<string | null> {
+    const result = await chrome.storage.local.get(STORAGE_KEYS.CURRENT_PLATFORM)
+    return result[STORAGE_KEYS.CURRENT_PLATFORM] || null
+  }
+
+  async setCurrentPlatformId(platformId: string | null): Promise<void> {
+    if (platformId) {
+      await chrome.storage.local.set({
+        [STORAGE_KEYS.CURRENT_PLATFORM]: platformId
+      })
+      return
+    }
+
+    await chrome.storage.local.remove(STORAGE_KEYS.CURRENT_PLATFORM)
+  }
+
+  async getCurrentPlatform(): Promise<Platform | null> {
+    const platformId = await this.getCurrentPlatformId()
+    return this.getPlatformById(platformId || "")
+  }
+
+  async findMatchingPlatformByDomain(domain: string): Promise<Platform | null> {
+    const platforms = await this.getPlatforms()
+    const [platform] = DomainMatcher.findMatchingPlatforms(platforms, domain)
+    return platform || null
+  }
+
+  async resolveActivePlatform(currentDomain: string): Promise<Platform | null> {
+    const autoSwitchByDomain = await this.isAutoSwitchByDomainEnabled()
+
+    if (autoSwitchByDomain) {
+      return this.findMatchingPlatformByDomain(currentDomain)
+    }
+
+    return this.getCurrentPlatform()
   }
 
   async getEnabledPlatforms(): Promise<Platform[]> {
@@ -419,6 +468,47 @@ class WordStorage {
     })
   }
 
+  async isApiDetectionEnabled(): Promise<boolean> {
+    const result = await chrome.storage.local.get(
+      STORAGE_KEYS.API_DETECTION_ENABLED
+    )
+    return result[STORAGE_KEYS.API_DETECTION_ENABLED] ?? false
+  }
+
+  async setApiDetectionEnabled(enabled: boolean): Promise<void> {
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.API_DETECTION_ENABLED]: enabled
+    })
+  }
+
+  async isAutoSwitchByDomainEnabled(): Promise<boolean> {
+    const result = await chrome.storage.local.get(
+      STORAGE_KEYS.AUTO_SWITCH_BY_DOMAIN
+    )
+    return result[STORAGE_KEYS.AUTO_SWITCH_BY_DOMAIN] ?? false
+  }
+
+  async setAutoSwitchByDomainEnabled(enabled: boolean): Promise<void> {
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.AUTO_SWITCH_BY_DOMAIN]: enabled
+    })
+  }
+
+  async getDetectionSettings(): Promise<DetectionSettings> {
+    const [apiDetectionEnabled, autoSwitchByDomain, caseSensitive] =
+      await Promise.all([
+        this.isApiDetectionEnabled(),
+        this.isAutoSwitchByDomainEnabled(),
+        this.isCaseSensitive()
+      ])
+
+    return {
+      apiDetectionEnabled,
+      autoSwitchByDomain,
+      caseSensitive
+    }
+  }
+
   async isCaseSensitive(): Promise<boolean> {
     const result = await chrome.storage.local.get(STORAGE_KEYS.CASE_SENSITIVE)
     return result[STORAGE_KEYS.CASE_SENSITIVE] ?? false
@@ -435,7 +525,10 @@ class WordStorage {
     await this.clearCloudWords()
     await this.clearAllCloudPlatformLocalWords()
     await this.setLastSyncTime(null)
+    await this.setCurrentPlatformId(null)
     await this.setDetectionEnabled(true)
+    await this.setApiDetectionEnabled(false)
+    await this.setAutoSwitchByDomainEnabled(false)
     await this.setCaseSensitive(false)
   }
 
@@ -559,7 +652,10 @@ class WordStorage {
       const cloudWordOverrides = new Map(
         localEntries
           .filter((word) => word.cloudId)
-          .map((word) => [word.cloudId as string, this.normalizeSensitiveWord(word)])
+          .map((word) => [
+            word.cloudId as string,
+            this.normalizeSensitiveWord(word)
+          ])
       )
 
       const cloudPlatform: Platform = {

@@ -45,11 +45,11 @@ export const ApiDetectionPanel: React.FC = () => {
       <div
         style={{
           display: "flex",
-          justifyContent: "space-between",
           alignItems: "center",
-          padding: "10px 12px",
+          justifyContent: "space-between",
           borderBottom: "1px solid #f0f0f0",
-          backgroundColor: "#fafafa"
+          backgroundColor: "#fafafa",
+          padding: "10px 12px"
         }}>
         <span style={{ color: "#595959", fontSize: "12px" }}>
           共 {results.length} 个接口命中敏感词
@@ -58,11 +58,11 @@ export const ApiDetectionPanel: React.FC = () => {
           onClick={handleClear}
           style={{
             border: "none",
-            background: "none",
+            background: "transparent",
+            padding: 0,
             cursor: "pointer",
             color: "#ff4d4f",
-            fontSize: "12px",
-            padding: 0
+            fontSize: "12px"
           }}>
           清空
         </button>
@@ -77,16 +77,16 @@ export const ApiDetectionPanel: React.FC = () => {
               key={result.id}
               style={{
                 marginBottom: "10px",
-                border: "1px solid #d9d9d9",
+                overflow: "hidden",
                 borderRadius: "6px",
-                overflow: "hidden"
+                border: "1px solid #d9d9d9"
               }}>
               <button
                 onClick={() => toggleExpanded(result.id)}
                 style={{
                   width: "100%",
                   border: "none",
-                  backgroundColor: "#fff",
+                  backgroundColor: "#ffffff",
                   padding: "10px 12px",
                   textAlign: "left",
                   cursor: "pointer"
@@ -94,19 +94,19 @@ export const ApiDetectionPanel: React.FC = () => {
                 <div
                   style={{
                     display: "flex",
-                    justifyContent: "space-between",
                     alignItems: "center",
+                    justifyContent: "space-between",
                     gap: "8px",
                     marginBottom: "6px"
                   }}>
                   <span
                     style={{
-                      fontSize: "11px",
-                      color: "#fff",
-                      backgroundColor: getMethodColor(result.request.method),
                       borderRadius: "10px",
                       padding: "2px 8px",
-                      fontWeight: 600
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      color: "#ffffff",
+                      backgroundColor: getMethodColor(result.request.method)
                     }}>
                     {result.request.method}
                   </span>
@@ -117,10 +117,10 @@ export const ApiDetectionPanel: React.FC = () => {
 
                 <div
                   style={{
-                    color: "#262626",
-                    fontSize: "12px",
                     marginBottom: "8px",
-                    wordBreak: "break-all"
+                    wordBreak: "break-all",
+                    fontSize: "12px",
+                    color: "#262626"
                   }}>
                   {result.request.url}
                 </div>
@@ -128,26 +128,26 @@ export const ApiDetectionPanel: React.FC = () => {
                 <div
                   style={{
                     display: "flex",
-                    justifyContent: "space-between",
                     alignItems: "center",
+                    justifyContent: "space-between",
                     gap: "8px"
                   }}>
                   <div
                     style={{
                       display: "flex",
-                      gap: "6px",
-                      flexWrap: "wrap"
+                      flexWrap: "wrap",
+                      gap: "6px"
                     }}>
                     {result.detectedWords.slice(0, 3).map((word) => (
                       <span
                         key={word.word}
                         style={{
-                          color: "#cf1322",
-                          backgroundColor: "#fff1f0",
-                          border: "1px solid #ffccc7",
                           borderRadius: "10px",
+                          border: "1px solid #ffccc7",
+                          backgroundColor: "#fff1f0",
                           padding: "2px 8px",
-                          fontSize: "11px"
+                          fontSize: "11px",
+                          color: "#cf1322"
                         }}>
                         {word.word}
                         {word.count > 1 ? ` (${word.count})` : ""}
@@ -163,27 +163,27 @@ export const ApiDetectionPanel: React.FC = () => {
               {isExpanded && (
                 <div
                   style={{
-                    padding: "10px 12px",
                     borderTop: "1px solid #f0f0f0",
-                    backgroundColor: "#fafafa"
+                    backgroundColor: "#fafafa",
+                    padding: "10px 12px"
                   }}>
                   <div style={{ color: "#8c8c8c", fontSize: "11px" }}>
                     状态码: {result.response?.status ?? "-"}
                   </div>
                   <div
                     style={{
-                      marginTop: "8px",
                       display: "flex",
                       flexDirection: "column",
-                      gap: "6px"
+                      gap: "6px",
+                      marginTop: "8px"
                     }}>
                     {result.detectedWords.map((word) => (
                       <div key={word.word}>
                         <div
                           style={{
-                            color: "#262626",
                             fontSize: "12px",
-                            fontWeight: 600
+                            fontWeight: 600,
+                            color: "#262626"
                           }}>
                           {word.word} · {word.count} 次
                         </div>

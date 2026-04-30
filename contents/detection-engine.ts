@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "~constants"
 import { wordStorage } from "~storage/word-storage"
 import type { Platform } from "~types"
 import { debounce, getTextNodesInElement } from "~utils/dom-utils"
@@ -54,22 +55,6 @@ window.addEventListener(
 )
 
 /**
- * 从 background 获取当前平台
- */
-async function fetchCurrentPlatformFromBackground(): Promise<Platform | null> {
-  try {
-    const response = await chrome.runtime.sendMessage({
-      type: "GET_CURRENT_PLATFORM"
-    })
-    console.log("[敏感词检测器] 从 background 获取当前平台:", response)
-    return response?.platform || null
-  } catch (e) {
-    console.log("[敏感词检测器] 获取当前平台失败:", e)
-    return null
-  }
-}
-
-/**
  * 通知 background 根据当前域名更新平台
  * 仅在初始化时调用一次，避免循环
  */
@@ -101,13 +86,18 @@ async function initializeDetection(skipBackgroundUpdate = false) {
   isInitializing = true
 
   try {
-    const detectionEnabled = await wordStorage.isDetectionEnabled()
+    const [detectionEnabled, caseSensitive, autoSwitchByDomain] =
+      await Promise.all([
+        wordStorage.isDetectionEnabled(),
+        wordStorage.isCaseSensitive(),
+        wordStorage.isAutoSwitchByDomainEnabled()
+      ])
+
     if (!detectionEnabled) {
       isEnabled = false
+      currentMatchingPlatform = null
       return
     }
-
-    const caseSensitive = await wordStorage.isCaseSensitive()
 
     // 获取当前页面域名
     const currentDomain = DomainMatcher.getCurrentDomain()
@@ -115,26 +105,12 @@ async function initializeDetection(skipBackgroundUpdate = false) {
 
     // 仅在首次初始化时通知 background 更新平台
     // 避免循环：background 广播 -> content script 接收 -> 初始化 -> 通知 background -> ...
-    if (!skipBackgroundUpdate) {
+    if (autoSwitchByDomain && !skipBackgroundUpdate) {
       await notifyBackgroundUpdatePlatform()
     }
 
-    // 从 background 获取当前平台
-    const platform = await fetchCurrentPlatformFromBackground()
-
-    // 更新当前匹配平台
-    if (platform) {
-      currentMatchingPlatform = platform
-    } else {
-      // 如果 background 没有返回平台，本地计算
-      const PlatformAll = await wordStorage.getPlatforms()
-      const matchingPlatforms = DomainMatcher.findMatchingPlatforms(
-        PlatformAll,
-        currentDomain
-      )
-      currentMatchingPlatform =
-        matchingPlatforms.length > 0 ? matchingPlatforms[0] : null
-    }
+    currentMatchingPlatform =
+      await wordStorage.resolveActivePlatform(currentDomain)
 
     console.log(
       "[敏感词检测器] 当前匹配平台:",
@@ -154,6 +130,7 @@ async function initializeDetection(skipBackgroundUpdate = false) {
       isEnabled = false
       if (highlighter) {
         highlighter.clearHighlights()
+        dispatchNavigationState(highlighter.resetNavigation())
       }
       return
     }
@@ -231,6 +208,25 @@ const observer = new MutationObserver((mutations) => {
 
   if (shouldScan) {
     debouncedScan()
+  }
+})
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== "local") {
+    return
+  }
+
+  if (
+    changes[STORAGE_KEYS.DETECTION_ENABLED] ||
+    changes[STORAGE_KEYS.CASE_SENSITIVE] ||
+    changes[STORAGE_KEYS.AUTO_SWITCH_BY_DOMAIN] ||
+    changes[STORAGE_KEYS.CURRENT_PLATFORM]
+  ) {
+    if (highlighter) {
+      highlighter.clearHighlights()
+    }
+
+    void initializeDetection(true)
   }
 })
 

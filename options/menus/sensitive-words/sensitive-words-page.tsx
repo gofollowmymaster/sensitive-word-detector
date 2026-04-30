@@ -2,6 +2,7 @@ import { Card, Tabs } from "antd"
 
 import { DomainModal } from "./components/domain-modal"
 import { PlatformManagementTab } from "./components/platform-management-tab"
+import { SettingsTab } from "./components/settings-tab"
 import { WordManagementTab } from "./components/word-management-tab"
 import { useSensitiveWordsPage } from "./hooks/use-sensitive-words-page"
 
@@ -36,7 +37,11 @@ export function SensitiveWordsPage() {
     handleAddDomains,
     handleRemoveDomain,
     formatSyncTime,
-    handleTabChange
+    handleTabChange,
+    detectionSettings,
+    handleToggleApiDetection,
+    handleToggleAutoSwitchByDomain,
+    handleToggleCaseSensitive
   } = useSensitiveWordsPage()
 
   if (loading) {
@@ -91,6 +96,18 @@ export function SensitiveWordsPage() {
                     openEditWordModal(currentPlatform.id, word)
                   }
                   onCloseWordModal={closeWordModal}
+                />
+              )
+            },
+            {
+              key: "settings",
+              label: "配置选项",
+              children: (
+                <SettingsTab
+                  settings={detectionSettings}
+                  onToggleApiDetection={handleToggleApiDetection}
+                  onToggleAutoSwitchByDomain={handleToggleAutoSwitchByDomain}
+                  onToggleCaseSensitive={handleToggleCaseSensitive}
                 />
               )
             }

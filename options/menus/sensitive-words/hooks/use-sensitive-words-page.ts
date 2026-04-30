@@ -1,7 +1,8 @@
 import { message } from "antd"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
-import type { Platform, SensitiveWord } from "~types"
+import { wordStorage } from "~storage/word-storage"
+import type { DetectionSettings, Platform, SensitiveWord } from "~types"
 
 import { usePlatformActions } from "./use-platform-actions"
 import { useSensitiveWordsData } from "./use-sensitive-words-data"
@@ -12,6 +13,13 @@ export function useSensitiveWordsPage() {
   const [isSyncing, setIsSyncing] = useState(false)
   const [isDomainModalOpen, setIsDomainModalOpen] = useState(false)
   const [modalPlatform, setModalPlatform] = useState<Platform | null>(null)
+  const [detectionSettings, setDetectionSettings] = useState<DetectionSettings>(
+    {
+      apiDetectionEnabled: false,
+      autoSwitchByDomain: false,
+      caseSensitive: false
+    }
+  )
 
   const {
     platforms,
@@ -30,7 +38,7 @@ export function useSensitiveWordsPage() {
     handleDeletePlatform,
     handleAddDomains,
     handleRemoveDomain,
-    handleReset
+    handleReset: resetPlatforms
   } = usePlatformActions({
     selectedPlatform,
     setSelectedPlatform,
@@ -124,6 +132,43 @@ export function useSensitiveWordsPage() {
       : "本地添加"
   }, [])
 
+  const loadDetectionSettings = useCallback(async () => {
+    const settings = await wordStorage.getDetectionSettings()
+    setDetectionSettings(settings)
+  }, [])
+
+  const handleToggleApiDetection = useCallback(async (enabled: boolean) => {
+    await wordStorage.setApiDetectionEnabled(enabled)
+    setDetectionSettings((current) => ({
+      ...current,
+      apiDetectionEnabled: enabled
+    }))
+  }, [])
+
+  const handleToggleAutoSwitchByDomain = useCallback(
+    async (enabled: boolean) => {
+      await wordStorage.setAutoSwitchByDomainEnabled(enabled)
+      setDetectionSettings((current) => ({
+        ...current,
+        autoSwitchByDomain: enabled
+      }))
+    },
+    []
+  )
+
+  const handleToggleCaseSensitive = useCallback(async (enabled: boolean) => {
+    await wordStorage.setCaseSensitive(enabled)
+    setDetectionSettings((current) => ({
+      ...current,
+      caseSensitive: enabled
+    }))
+  }, [])
+
+  const handleReset = useCallback(async () => {
+    await resetPlatforms()
+    await loadDetectionSettings()
+  }, [loadDetectionSettings, resetPlatforms])
+
   const openDomainModal = useCallback(
     (platform: Platform) => {
       const latestPlatform =
@@ -144,6 +189,10 @@ export function useSensitiveWordsPage() {
   }, [platforms, selectedPlatform])
 
   useEffect(() => {
+    void loadDetectionSettings()
+  }, [loadDetectionSettings])
+
+  useEffect(() => {
     const syncTabFromHash = () => {
       if (typeof window === "undefined") {
         setActiveTab("platform-management")
@@ -156,7 +205,9 @@ export function useSensitiveWordsPage() {
       const normalizedTab =
         nextTab === "word-management"
           ? "word-management"
-          : "platform-management"
+          : nextTab === "settings"
+            ? "settings"
+            : "platform-management"
 
       setActiveTab(normalizedTab)
 
@@ -183,7 +234,11 @@ export function useSensitiveWordsPage() {
 
   const handleTabChange = useCallback((nextTab: string) => {
     const normalizedTab =
-      nextTab === "word-management" ? "word-management" : "platform-management"
+      nextTab === "word-management"
+        ? "word-management"
+        : nextTab === "settings"
+          ? "settings"
+          : "platform-management"
     setActiveTab(normalizedTab)
 
     if (typeof window !== "undefined") {
@@ -227,6 +282,10 @@ export function useSensitiveWordsPage() {
     handleAddDomains,
     handleRemoveDomain,
     formatSyncTime,
-    handleTabChange
+    handleTabChange,
+    detectionSettings,
+    handleToggleApiDetection,
+    handleToggleAutoSwitchByDomain,
+    handleToggleCaseSensitive
   }
 }

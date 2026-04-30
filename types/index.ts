@@ -20,6 +20,12 @@ export interface WordLibrary {
   version: string
 }
 
+export interface DetectionSettings {
+  apiDetectionEnabled: boolean
+  autoSwitchByDomain: boolean
+  caseSensitive: boolean
+}
+
 export interface DetectionResult {
   word: string
   count: number

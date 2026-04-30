@@ -5,8 +5,8 @@
   "description": "浏览器敏感词检测插件，支持多平台词库管理和页面内容高亮",
   "author": "Plasmo Corp. <foss@plasmo.com>",
   "scripts": {
-    "uno:generate": "unocss \"popup/**/*.{ts,tsx}\" \"options/**/*.{ts,tsx}\" \"components/**/*.{ts,tsx}\" --out-file styles/uno.css",
-    "uno:watch": "unocss \"popup/**/*.{ts,tsx}\" \"options/**/*.{ts,tsx}\" \"components/**/*.{ts,tsx}\" --out-file styles/uno.css --watch",
+    "uno:generate": "unocss \"popup/**/*.{ts,tsx}\" \"options/**/*.{ts,tsx}\" \"components/**/*.{ts,tsx}\" \"contents/**/*.{ts,tsx}\" --out-file styles/uno.css",
+    "uno:watch": "unocss \"popup/**/*.{ts,tsx}\" \"options/**/*.{ts,tsx}\" \"components/**/*.{ts,tsx}\" \"contents/**/*.{ts,tsx}\" --out-file styles/uno.css --watch",
     "dev": "concurrently -k \"pnpm uno:watch\" \"plasmo dev\"",
     "build": "pnpm uno:generate && plasmo build",
     "package": "pnpm uno:generate && plasmo package"

@@ -25,9 +25,7 @@ export const PanelContent: React.FC<PanelContentProps> = ({ stats }) => {
   }, [stats.results, stats.totalCount])
 
   useEffect(() => {
-    const handleNavigationChanged = (
-      event: Event
-    ) => {
+    const handleNavigationChanged = (event: Event) => {
       const customEvent = event as CustomEvent<{
         word: string | null
         index: number
@@ -77,9 +75,9 @@ export const PanelContent: React.FC<PanelContentProps> = ({ stats }) => {
           style={{
             flex: 1,
             border: "none",
-            background: "none",
-            cursor: "pointer",
+            background: "transparent",
             padding: "10px 0",
+            cursor: "pointer",
             color: activeTab === "page" ? "#1677ff" : "#595959",
             fontWeight: activeTab === "page" ? 600 : 400
           }}>
@@ -90,9 +88,9 @@ export const PanelContent: React.FC<PanelContentProps> = ({ stats }) => {
           style={{
             flex: 1,
             border: "none",
-            background: "none",
-            cursor: "pointer",
+            background: "transparent",
             padding: "10px 0",
+            cursor: "pointer",
             color: activeTab === "api" ? "#1677ff" : "#595959",
             fontWeight: activeTab === "api" ? 600 : 400
           }}>
@@ -113,7 +111,8 @@ export const PanelContent: React.FC<PanelContentProps> = ({ stats }) => {
             </div>
           </div>
         ) : (
-          <div style={{ maxHeight: "400px", overflow: "auto", padding: "12px" }}>
+          <div
+            style={{ maxHeight: "400px", overflow: "auto", padding: "12px" }}>
             <div
               style={{
                 display: "flex",
@@ -122,24 +121,20 @@ export const PanelContent: React.FC<PanelContentProps> = ({ stats }) => {
                 marginBottom: "10px"
               }}>
               <span
-                style={{
-                  color: "#595959",
-                  fontSize: "12px",
-                  lineHeight: 1
-                }}>
+                style={{ color: "#595959", lineHeight: 1, fontSize: "12px" }}>
                 位置 {activePosition} / {highlightTotal}
               </span>
               <div style={{ display: "flex", gap: "6px" }}>
                 <button
                   onClick={() => handleNavigate("prev")}
                   style={{
-                    border: "1px solid #f0f0f0",
-                    backgroundColor: "#fff",
-                    color: "#8c8c8c",
                     borderRadius: "999px",
+                    border: "1px solid #f0f0f0",
+                    backgroundColor: "#ffffff",
                     padding: "2px 8px",
-                    cursor: "pointer",
                     fontSize: "12px",
+                    color: "#8c8c8c",
+                    cursor: "pointer",
                     lineHeight: 1.2
                   }}>
                   上一个
@@ -147,13 +142,13 @@ export const PanelContent: React.FC<PanelContentProps> = ({ stats }) => {
                 <button
                   onClick={() => handleNavigate("next")}
                   style={{
-                    border: "1px solid #f0f0f0",
-                    backgroundColor: "#fff",
-                    color: "#8c8c8c",
                     borderRadius: "999px",
+                    border: "1px solid #f0f0f0",
+                    backgroundColor: "#ffffff",
                     padding: "2px 8px",
-                    cursor: "pointer",
                     fontSize: "12px",
+                    color: "#8c8c8c",
+                    cursor: "pointer",
                     lineHeight: 1.2
                   }}>
                   下一个
@@ -165,31 +160,33 @@ export const PanelContent: React.FC<PanelContentProps> = ({ stats }) => {
                 key={result.word}
                 style={{
                   display: "flex",
-                  justifyContent: "space-between",
                   alignItems: "center",
-                  padding: "8px 12px",
+                  justifyContent: "space-between",
                   marginBottom: "8px",
-                  backgroundColor: isActiveWord(result.word) ? "#e6f4ff" : "#fff2f0",
+                  borderRadius: "4px",
+                  padding: "8px 12px",
+                  backgroundColor: isActiveWord(result.word)
+                    ? "#e6f4ff"
+                    : "#fff2f0",
                   border: isActiveWord(result.word)
                     ? "1px solid #91caff"
-                    : "1px solid #ffccc7",
-                  borderRadius: "4px"
+                    : "1px solid #ffccc7"
                 }}>
                 <span
                   style={{
-                    color: isActiveWord(result.word) ? "#0958d9" : "#cf1322",
-                    fontWeight: 500
+                    fontWeight: 500,
+                    color: isActiveWord(result.word) ? "#0958d9" : "#cf1322"
                   }}>
                   {result.word}
                 </span>
                 <span
                   style={{
-                    color: isActiveWord(result.word) ? "#1677ff" : "#ff4d4f",
+                    borderRadius: "10px",
+                    backgroundColor: "#ffffff",
+                    padding: "2px 8px",
                     fontSize: "12px",
                     fontWeight: 600,
-                    backgroundColor: "#fff",
-                    padding: "2px 8px",
-                    borderRadius: "10px"
+                    color: isActiveWord(result.word) ? "#1677ff" : "#ff4d4f"
                   }}>
                   {result.count}次
                 </span>
