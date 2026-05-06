@@ -7,6 +7,7 @@ import type {
   DetectionSettings,
   Platform,
   SensitiveWord,
+  SensitiveWordSeverity,
   SyncResult,
   WordLibrary
 } from "~types"
@@ -15,6 +16,23 @@ import { DomainMatcher } from "~utils/domain-matcher"
 class WordStorage {
   // ==================== 原有方法 ====================
 
+  private normalizeSeverity(
+    word: Partial<SensitiveWord> & {
+      keyword?: string
+      severity?: SensitiveWordSeverity
+    }
+  ): SensitiveWordSeverity {
+    if (word.severity === "high" || word.severity === "normal") {
+      return word.severity
+    }
+
+    if (word.source === "cloud" || word.cloudId) {
+      return "high"
+    }
+
+    return "normal"
+  }
+
   private normalizeSensitiveWord(
     word: Partial<SensitiveWord> & { keyword?: string }
   ): SensitiveWord {
@@ -22,7 +40,8 @@ class WordStorage {
       ...word,
       id: word.id || `migrated-${Date.now()}`,
       word: word.word || word.keyword || "",
-      enabled: word.enabled ?? true
+      enabled: word.enabled ?? true,
+      severity: this.normalizeSeverity(word)
     }
   }
 
@@ -55,7 +74,8 @@ class WordStorage {
       id: word.id || `cloud-${Date.now()}`,
       keyword: word.keyword || word.word || word.text || word.name || "",
       supplierCode: word.supplierCode || "unknown",
-      type: word.type || []
+      type: word.type || [],
+      severity: word.severity === "normal" ? "normal" : "high"
     }
   }
 
@@ -190,7 +210,11 @@ class WordStorage {
     await this.saveLibrary(library)
   }
 
-  async addWord(platformId: string, word: string): Promise<SensitiveWord> {
+  async addWord(
+    platformId: string,
+    word: string,
+    severity: SensitiveWordSeverity = "normal"
+  ): Promise<SensitiveWord> {
     const library = await this.getLibrary()
     const platform = library.platforms.find((p) => p.id === platformId)
     if (!platform) {
@@ -200,7 +224,8 @@ class WordStorage {
       id: Date.now().toString(),
       word,
       enabled: true,
-      source: "local"
+      source: "local",
+      severity
     }
     platform.words.push(newWord)
     await this.saveLibrary(library)
@@ -677,7 +702,8 @@ class WordStorage {
             source: "cloud" as const,
             cloudId: w.id,
             supplierCode: w.supplierCode || supplierCode,
-            enabled: override?.enabled ?? true
+            enabled: override?.enabled ?? true,
+            severity: w.severity === "normal" ? "normal" : "high"
           }
         }),
         // 添加云端平台的域名绑定（从本地平台的 domains 字段读取）
@@ -867,14 +893,16 @@ class WordStorage {
    */
   async addWordToCloudPlatform(
     platformId: string,
-    word: string
+    word: string,
+    severity: SensitiveWordSeverity = "normal"
   ): Promise<SensitiveWord> {
     const localWords = await this.getCloudPlatformLocalWords(platformId)
     const newWord: SensitiveWord = {
       id: `local-${Date.now()}`,
       word: word.trim(),
       enabled: true,
-      source: "local"
+      source: "local",
+      severity
     }
     localWords.push(newWord)
     await this.saveCloudPlatformLocalWords(platformId, localWords)

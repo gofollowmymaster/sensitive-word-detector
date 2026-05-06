@@ -2,10 +2,15 @@ import { message } from "antd"
 import { useCallback, useState } from "react"
 
 import { wordStorage } from "~storage/word-storage"
-import type { SensitiveWord } from "~types"
+import type { SensitiveWord, SensitiveWordSeverity } from "~types"
 
 interface UseWordActionsProps {
   reloadAll: () => Promise<void>
+}
+
+interface WordFormPayload {
+  word: string
+  severity: SensitiveWordSeverity
 }
 
 export function useWordActions({ reloadAll }: UseWordActionsProps) {
@@ -16,13 +21,21 @@ export function useWordActions({ reloadAll }: UseWordActionsProps) {
   } | null>(null)
 
   const handleAddWord = useCallback(
-    async (platformId: string, word: string) => {
-      if (!platformId || !word.trim()) return
+    async (platformId: string, payload: WordFormPayload) => {
+      if (!platformId || !payload.word.trim()) return
 
       if (platformId.startsWith("cloud-")) {
-        await wordStorage.addWordToCloudPlatform(platformId, word.trim())
+        await wordStorage.addWordToCloudPlatform(
+          platformId,
+          payload.word.trim(),
+          payload.severity
+        )
       } else {
-        await wordStorage.addWord(platformId, word.trim())
+        await wordStorage.addWord(
+          platformId,
+          payload.word.trim(),
+          payload.severity
+        )
       }
 
       setWordModalState(null)
@@ -47,16 +60,18 @@ export function useWordActions({ reloadAll }: UseWordActionsProps) {
   )
 
   const handleUpdateWord = useCallback(
-    async (platformId: string, wordId: string, newWord: string) => {
-      if (!newWord.trim()) return
+    async (platformId: string, wordId: string, payload: WordFormPayload) => {
+      if (!payload.word.trim()) return
 
       if (platformId.startsWith("cloud-")) {
         await wordStorage.updateWordInCloudPlatform(platformId, wordId, {
-          word: newWord.trim()
+          word: payload.word.trim(),
+          severity: payload.severity
         })
       } else {
         await wordStorage.updateWord(platformId, wordId, {
-          word: newWord.trim()
+          word: payload.word.trim(),
+          severity: payload.severity
         })
       }
 

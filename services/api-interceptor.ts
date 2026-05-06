@@ -55,26 +55,41 @@ export function initApiInterceptor() {
   }
 
   const interceptXHR = () => {
-    const OriginalXHR = window.XMLHttpRequest
+    const xhrPrototype = window.XMLHttpRequest?.prototype
+    if (!xhrPrototype) {
+      return
+    }
 
-    function InterceptedXHR(this: XMLHttpRequest) {
-      const xhr = new OriginalXHR()
-      const requestId = generateRequestId()
-      let method = "GET"
-      let url = ""
+    const prototypeWithFlags = xhrPrototype as XMLHttpRequest["prototype"] & {
+      __sensitiveWordOpenPatched?: boolean
+      __sensitiveWordSendPatched?: boolean
+    }
 
-      const originalOpen = xhr.open
-      const originalSend = xhr.send
+    const requestMetaMap = new WeakMap<
+      XMLHttpRequest,
+      {
+        requestId: string
+        method: string
+        url: string
+      }
+    >()
 
-      xhr.open = function (
+    if (!prototypeWithFlags.__sensitiveWordOpenPatched) {
+      const originalOpen = xhrPrototype.open
+
+      xhrPrototype.open = function (
+        this: XMLHttpRequest,
         _method: string,
         _url: string | URL,
         async?: boolean,
         username?: string | null,
         password?: string | null
       ) {
-        method = String(_method || "GET").toUpperCase()
-        url = resolveUrl(_url)
+        requestMetaMap.set(this, {
+          requestId: generateRequestId(),
+          method: String(_method || "GET").toUpperCase(),
+          url: resolveUrl(_url)
+        })
 
         return originalOpen.call(
           this,
@@ -86,24 +101,39 @@ export function initApiInterceptor() {
         )
       }
 
-      xhr.send = function (body?: Document | XMLHttpRequestBodyInit | null) {
+      prototypeWithFlags.__sensitiveWordOpenPatched = true
+    }
+
+    if (!prototypeWithFlags.__sensitiveWordSendPatched) {
+      const originalSend = xhrPrototype.send
+
+      xhrPrototype.send = function (
+        this: XMLHttpRequest,
+        body?: Document | XMLHttpRequestBodyInit | null
+      ) {
+        const meta = requestMetaMap.get(this) || {
+          requestId: generateRequestId(),
+          method: "GET",
+          url: ""
+        }
+
         postMessageToContent("api-request", {
-          requestId,
-          url,
-          method,
+          requestId: meta.requestId,
+          url: meta.url,
+          method: meta.method,
           body: body ? String(body) : undefined,
           timestamp: Date.now()
         })
 
-        xhr.addEventListener(
+        this.addEventListener(
           "loadend",
           () => {
             postMessageToContent("api-response", {
-              requestId,
-              url,
-              method,
-              status: xhr.status,
-              body: getSafeXhrResponseBody(xhr),
+              requestId: meta.requestId,
+              url: meta.url,
+              method: meta.method,
+              status: this.status,
+              body: getSafeXhrResponseBody(this),
               timestamp: Date.now()
             })
           },
@@ -113,12 +143,8 @@ export function initApiInterceptor() {
         return originalSend.call(this, body)
       }
 
-      return xhr
+      prototypeWithFlags.__sensitiveWordSendPatched = true
     }
-
-    InterceptedXHR.prototype = OriginalXHR.prototype
-    Object.setPrototypeOf(InterceptedXHR, OriginalXHR)
-    window.XMLHttpRequest = InterceptedXHR as unknown as typeof XMLHttpRequest
   }
 
   const interceptFetch = () => {
@@ -132,9 +158,7 @@ export function initApiInterceptor() {
       const request = input instanceof Request ? input : undefined
       const url = resolveUrl(request ? request.url : input)
       const method =
-        init?.method?.toUpperCase() ||
-        request?.method?.toUpperCase() ||
-        "GET"
+        init?.method?.toUpperCase() || request?.method?.toUpperCase() || "GET"
 
       let requestBody: string | undefined
       const body = init?.body

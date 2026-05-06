@@ -22,7 +22,8 @@ export const API_CONFIG = {
   AUTH_KEY: API_AUTH_KEY,
   ENDPOINTS: {
     BLACKLIST: "/wiki/blacklist",
-    PRESET_WORDS: "/sensitive-word/preset" // 一次性获取所有预设平台敏感词
+    PRESET_WORDS: "/sensitive-word/preset", // 一次性获取所有预设平台敏感词
+    ROBOT_SEND_FEISHU_CARD_MESSAGE: "/robot/sendFeishuCardMessage"
   }
 } as const
 
@@ -69,3 +70,5 @@ export const PANEL_DEFAULT_POSITION = {
   right: "20px",
   top: "100px"
 }
+
+export const PAGE_ALERT_DEBOUNCE_MS = 10000

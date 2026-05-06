@@ -106,7 +106,8 @@ function normalizePresetWordItem(
       id: `${platformId}-${index}`,
       keyword: word.trim(),
       supplierCode: platformId,
-      type: []
+      type: [],
+      severity: "high"
     }
   }
 
@@ -121,7 +122,8 @@ function normalizePresetWordItem(
     keyword:
       rawWord.keyword || rawWord.word || rawWord.text || rawWord.name || "",
     supplierCode: rawWord.supplierCode || platformId,
-    type: rawWord.type || []
+    type: rawWord.type || [],
+    severity: rawWord.severity === "normal" ? "normal" : "high"
   }
 }
 

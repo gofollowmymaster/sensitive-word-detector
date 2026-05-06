@@ -1,4 +1,5 @@
-import { STORAGE_KEYS } from "~constants"
+import { PAGE_ALERT_DEBOUNCE_MS, STORAGE_KEYS } from "~constants"
+import { sendPageSensitiveAlert } from "~services/page-alert"
 import { wordStorage } from "~storage/word-storage"
 import type { Platform } from "~types"
 import { debounce, getTextNodesInElement } from "~utils/dom-utils"
@@ -12,6 +13,7 @@ let highlighter: Highlighter | null = null
 let isEnabled = false
 let currentMatchingPlatform: Platform | null = null
 let isInitializing = false // 防止循环的锁
+const lastPageAlertAt = new Map<string, number>()
 
 function dispatchNavigationState(detail: {
   word: string | null
@@ -96,6 +98,7 @@ async function initializeDetection(skipBackgroundUpdate = false) {
     if (!detectionEnabled) {
       isEnabled = false
       currentMatchingPlatform = null
+      lastPageAlertAt.delete(window.location.href)
       return
     }
 
@@ -128,6 +131,7 @@ async function initializeDetection(skipBackgroundUpdate = false) {
     if (!currentMatchingPlatform) {
       console.log("[敏感词检测器] 未匹配到平台，跳过检测")
       isEnabled = false
+      lastPageAlertAt.delete(window.location.href)
       if (highlighter) {
         highlighter.clearHighlights()
         dispatchNavigationState(highlighter.resetNavigation())
@@ -139,6 +143,7 @@ async function initializeDetection(skipBackgroundUpdate = false) {
       .filter((word) => word.enabled !== false)
       .map((word) => ({
         word: word.word,
+        severity: word.severity,
         platformId: currentMatchingPlatform?.id || "",
         platformName: currentMatchingPlatform?.name || ""
       }))
@@ -177,10 +182,56 @@ function scanAndHighlight() {
   const pageText = document.body.innerText || ""
   const stats = wordMatcher.detect(pageText)
   dispatchNavigationState(highlighter.resetNavigation())
+  void maybeSendPageAlert(stats)
 
   window.dispatchEvent(
     new CustomEvent("SENSITIVE_WORDS_DETECTED", { detail: stats })
   )
+}
+
+async function maybeSendPageAlert(stats: {
+  results: Array<{ word: string; severity: "high" | "normal" }>
+}) {
+  if (!currentMatchingPlatform) {
+    return
+  }
+
+  const highRiskWords = Array.from(
+    new Set(
+      stats.results
+        .filter((result) => result.severity === "high")
+        .map((result) => result.word)
+    )
+  )
+
+  if (highRiskWords.length === 0) {
+    return
+  }
+
+  const pageUrl = window.location.href
+  const lastSentAt = lastPageAlertAt.get(pageUrl) || 0
+  const now = Date.now()
+
+  if (now - lastSentAt < PAGE_ALERT_DEBOUNCE_MS) {
+    return
+  }
+
+  lastPageAlertAt.set(pageUrl, now)
+
+  try {
+    const result = await sendPageSensitiveAlert({
+      platformName: currentMatchingPlatform.name,
+      pageUrl,
+      sensitiveWords: highRiskWords
+    })
+
+    if (!result.success) {
+      lastPageAlertAt.delete(pageUrl)
+    }
+  } catch (error) {
+    lastPageAlertAt.delete(pageUrl)
+    console.error("[敏感词检测器] 页面告警发送失败:", error)
+  }
 }
 
 const debouncedScan = debounce(() => {
@@ -278,6 +329,7 @@ chrome.runtime.onMessage.addListener((message) => {
     // 平台清除时停止检测
     isEnabled = false
     currentMatchingPlatform = null
+    lastPageAlertAt.delete(window.location.href)
     if (highlighter) {
       highlighter.clearHighlights()
     }
@@ -303,6 +355,7 @@ chrome.runtime.onMessage.addListener((message) => {
       })
     } else {
       isEnabled = false
+      lastPageAlertAt.delete(window.location.href)
       if (highlighter) {
         highlighter.clearHighlights()
         dispatchNavigationState(highlighter.resetNavigation())

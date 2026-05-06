@@ -13,7 +13,8 @@ import {
 import type { ColumnsType } from "antd/es/table"
 import { useMemo } from "react"
 
-import type { Platform, SensitiveWord } from "~types"
+import type { Platform, SensitiveWord, SensitiveWordSeverity } from "~types"
+
 import { WordModal } from "./word-modal"
 
 interface WordManagementTabProps {
@@ -28,8 +29,15 @@ interface WordManagementTabProps {
   getPlatformTypeText: (platform: Platform) => string
   getWordSourceText: (word: SensitiveWord) => string
   onSelectPlatform: (platformId: string) => void
-  onAddWord: (platformId: string, word: string) => void | Promise<void>
-  onUpdateWord: (platformId: string, wordId: string, newWord: string) => void | Promise<void>
+  onAddWord: (
+    platformId: string,
+    payload: { word: string; severity: SensitiveWordSeverity }
+  ) => void | Promise<void>
+  onUpdateWord: (
+    platformId: string,
+    wordId: string,
+    payload: { word: string; severity: SensitiveWordSeverity }
+  ) => void | Promise<void>
   onToggleWordEnabled: (
     platformId: string,
     wordId: string,
@@ -65,7 +73,9 @@ export function WordManagementTab({
         key: "word",
         render: (_, word) => (
           <Typography.Text strong>
-            {word.word || (word as SensitiveWord & { keyword?: string }).keyword || "-"}
+            {word.word ||
+              (word as SensitiveWord & { keyword?: string }).keyword ||
+              "-"}
           </Typography.Text>
         )
       },
@@ -76,6 +86,20 @@ export function WordManagementTab({
         render: (_, word) => (
           <Tag color={word.source === "cloud" ? "blue" : "default"}>
             {getWordSourceText(word)}
+          </Tag>
+        )
+      },
+      {
+        title: "级别",
+        key: "severity",
+        width: 130,
+        render: (_, word) => (
+          <Tag color={word.severity === "high" ? "red" : "default"}>
+            {word.severity === "high"
+              ? word.source === "cloud"
+                ? "高危（云端）"
+                : "高危"
+              : "一般"}
           </Tag>
         )
       },
@@ -112,7 +136,9 @@ export function WordManagementTab({
                 description="确认删除这个敏感词吗？"
                 okText="删除"
                 cancelText="取消"
-                onConfirm={() => currentPlatform && onDeleteWord(currentPlatform.id, word.id)}>
+                onConfirm={() =>
+                  currentPlatform && onDeleteWord(currentPlatform.id, word.id)
+                }>
                 <Button danger size="small" type="text">
                   删除
                 </Button>
@@ -169,7 +195,10 @@ export function WordManagementTab({
 
               <WordModal
                 mode={wordModalState?.mode || "create"}
-                open={!!wordModalState && wordModalState.platformId === currentPlatform.id}
+                open={
+                  !!wordModalState &&
+                  wordModalState.platformId === currentPlatform.id
+                }
                 initialWord={wordModalState?.word}
                 platformName={currentPlatform.name}
                 onClose={onCloseWordModal}

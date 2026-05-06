@@ -1,3 +1,5 @@
+export type SensitiveWordSeverity = "high" | "normal"
+
 export interface SensitiveWord {
   id: string
   word: string
@@ -5,6 +7,7 @@ export interface SensitiveWord {
   source?: "cloud" | "local"
   cloudId?: string
   supplierCode?: string
+  severity?: SensitiveWordSeverity
 }
 
 export interface Platform {
@@ -29,6 +32,7 @@ export interface DetectionSettings {
 export interface DetectionResult {
   word: string
   count: number
+  severity: SensitiveWordSeverity
 }
 
 export interface DetectionStats {
@@ -52,6 +56,7 @@ export interface CloudWord {
   keyword: string
   supplierCode: string
   type: string[]
+  severity?: SensitiveWordSeverity
 }
 
 // 云端平台的本地扩展词库
@@ -103,6 +108,7 @@ export interface PresetWordItem {
   keyword: string
   supplierCode: string
   type: string[]
+  severity?: SensitiveWordSeverity
 }
 
 export interface PresetPlatformData {

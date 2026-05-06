@@ -1,7 +1,7 @@
-import { Form, Input, Modal } from "antd"
+import { Form, Input, Modal, Select } from "antd"
 import { useEffect, useState } from "react"
 
-import type { SensitiveWord } from "~types"
+import type { SensitiveWord, SensitiveWordSeverity } from "~types"
 
 interface WordModalProps {
   open: boolean
@@ -9,7 +9,10 @@ interface WordModalProps {
   platformName: string
   initialWord?: SensitiveWord
   onClose: () => void
-  onSubmit: (word: string) => void | Promise<void>
+  onSubmit: (values: {
+    word: string
+    severity: SensitiveWordSeverity
+  }) => void | Promise<void>
 }
 
 export function WordModal({
@@ -20,7 +23,10 @@ export function WordModal({
   onClose,
   onSubmit
 }: WordModalProps) {
-  const [form] = Form.useForm<{ word: string }>()
+  const [form] = Form.useForm<{
+    word: string
+    severity: SensitiveWordSeverity
+  }>()
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -31,7 +37,8 @@ export function WordModal({
     }
 
     form.setFieldsValue({
-      word: initialWord?.word || ""
+      word: initialWord?.word || "",
+      severity: initialWord?.severity || "normal"
     })
   }, [form, initialWord, open])
 
@@ -40,7 +47,7 @@ export function WordModal({
     setSubmitting(true)
 
     try {
-      await onSubmit(values.word)
+      await onSubmit(values)
       form.resetFields()
     } finally {
       setSubmitting(false)
@@ -55,13 +62,28 @@ export function WordModal({
       onCancel={onClose}
       onOk={() => void handleOk()}
       open={open}
-      title={mode === "edit" ? `编辑敏感词 - ${platformName}` : `新增敏感词 - ${platformName}`}>
+      title={
+        mode === "edit"
+          ? `编辑敏感词 - ${platformName}`
+          : `新增敏感词 - ${platformName}`
+      }>
       <Form form={form} layout="vertical">
         <Form.Item
           label="敏感词"
           name="word"
-          rules={[{ required: true, whitespace: true, message: "请输入敏感词" }]}>
+          rules={[
+            { required: true, whitespace: true, message: "请输入敏感词" }
+          ]}>
           <Input maxLength={100} placeholder="输入敏感词" />
+        </Form.Item>
+        <Form.Item label="级别" name="severity" rules={[{ required: true }]}>
+          <Select
+            options={[
+              { label: "高危", value: "high" },
+              { label: "一般", value: "normal" }
+            ]}
+            placeholder="请选择级别"
+          />
         </Form.Item>
       </Form>
     </Modal>

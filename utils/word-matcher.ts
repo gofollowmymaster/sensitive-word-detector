@@ -1,13 +1,22 @@
-import type { DetectionResult, DetectionStats } from "~types"
+import type {
+  DetectionResult,
+  DetectionStats,
+  SensitiveWordSeverity
+} from "~types"
 
 interface WordInfo {
   word: string
+  severity?: SensitiveWordSeverity
 }
 
 export class WordMatcher {
   private words: WordInfo[] = []
   private pattern: RegExp | null = null
   private caseSensitive = false
+  private wordMetaMap = new Map<
+    string,
+    { word: string; severity: SensitiveWordSeverity }
+  >()
 
   constructor(words: WordInfo[] = [], options?: { caseSensitive?: boolean }) {
     this.caseSensitive = options?.caseSensitive ?? false
@@ -16,6 +25,15 @@ export class WordMatcher {
 
   setWords(words: WordInfo[]): void {
     this.words = words
+    this.wordMetaMap = new Map(
+      words.map((item) => [
+        this.normalizeKey(item.word),
+        {
+          word: item.word,
+          severity: item.severity === "high" ? "high" : "normal"
+        }
+      ])
+    )
     this.buildPattern()
   }
 
@@ -51,7 +69,10 @@ export class WordMatcher {
       return { totalCount: 0, results: [] }
     }
 
-    const wordCountMap = new Map<string, { count: number }>()
+    const wordCountMap = new Map<
+      string,
+      { count: number; word: string; severity: SensitiveWordSeverity }
+    >()
 
     let match
     const tempPattern = new RegExp(
@@ -60,12 +81,20 @@ export class WordMatcher {
     )
 
     while ((match = tempPattern.exec(text)) !== null) {
-      const matchedWord = this.caseSensitive ? match[0] : match[0].toLowerCase()
+      const matchedWord = this.normalizeKey(match[0])
+      const meta = this.wordMetaMap.get(matchedWord) || {
+        word: match[0],
+        severity: "normal" as SensitiveWordSeverity
+      }
       const existing = wordCountMap.get(matchedWord)
       if (existing) {
         existing.count++
       } else {
-        wordCountMap.set(matchedWord, { count: 1 })
+        wordCountMap.set(matchedWord, {
+          count: 1,
+          word: meta.word,
+          severity: meta.severity
+        })
       }
       totalCount++
 
@@ -74,10 +103,11 @@ export class WordMatcher {
       }
     }
 
-    wordCountMap.forEach((value, word) => {
+    wordCountMap.forEach((value) => {
       results.push({
-        word,
-        count: value.count
+        word: value.word,
+        count: value.count,
+        severity: value.severity
       })
     })
 
@@ -92,6 +122,10 @@ export class WordMatcher {
 
   getHighlightPattern(): RegExp | null {
     return this.pattern
+  }
+
+  private normalizeKey(word: string): string {
+    return this.caseSensitive ? word : word.toLowerCase()
   }
 }
 
