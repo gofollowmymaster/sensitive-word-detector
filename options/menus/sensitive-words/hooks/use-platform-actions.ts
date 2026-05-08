@@ -90,8 +90,9 @@ export function usePlatformActions({
 
   const handleReset = useCallback(async () => {
     await wordStorage.resetToDefault()
+    await chrome.runtime.sendMessage({ type: "MANUAL_SYNC_CLOUD" })
     await reloadAll()
-    message.success("已重置为默认词库！")
+    message.success("已重置并同步云端词库！")
   }, [reloadAll])
 
   return {

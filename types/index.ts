@@ -102,7 +102,7 @@ export interface SyncResult {
   message: string
 }
 
-// 预设敏感词响应类型 - 与 DEFAULT_WORD_LIBRARY 结构相同
+// 预设敏感词响应类型
 export interface PresetWordItem {
   id: string
   keyword: string

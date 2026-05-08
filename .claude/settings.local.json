@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(openspec list *)",
+      "Bash(pnpm build *)",
+      "Bash(pnpm prettier *)"
+    ]
+  }
+}

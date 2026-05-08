@@ -1,4 +1,4 @@
-import { DEFAULT_WORD_LIBRARY, STORAGE_KEYS } from "~constants"
+import { STORAGE_KEYS } from "~constants"
 import { cloudSyncService } from "~services/cloud-sync"
 import type {
   CloudPlatformLocalWords,
@@ -86,34 +86,16 @@ class WordStorage {
       | undefined
 
     if (!storedLibrary) {
-      return DEFAULT_WORD_LIBRARY
+      return { version: "1.0.0", platforms: [] }
     }
 
-    const mergedPlatforms = storedLibrary.platforms.map((platform) => {
-      const normalizedPlatform = this.normalizePlatform(platform)
-      const defaultPlatform = DEFAULT_WORD_LIBRARY.platforms.find(
-        (p) => p.id === platform.id
-      )
-
-      if (defaultPlatform?.domains && !normalizedPlatform.domains) {
-        return { ...normalizedPlatform, domains: defaultPlatform.domains }
-      }
-
-      return normalizedPlatform
-    })
-
-    const missingDefaultPlatforms = DEFAULT_WORD_LIBRARY.platforms
-      .filter(
-        (defaultPlatform) =>
-          !mergedPlatforms.some(
-            (platform) => platform.id === defaultPlatform.id
-          )
-      )
-      .map((platform) => this.normalizePlatform(platform))
+    const mergedPlatforms = storedLibrary.platforms.map((platform) =>
+      this.normalizePlatform(platform)
+    )
 
     return {
       ...storedLibrary,
-      platforms: [...mergedPlatforms, ...missingDefaultPlatforms]
+      platforms: mergedPlatforms
     }
   }
 
@@ -546,7 +528,7 @@ class WordStorage {
   }
 
   async resetToDefault(): Promise<void> {
-    await this.saveLibrary(DEFAULT_WORD_LIBRARY)
+    await this.saveLibrary({ version: "1.0.0", platforms: [] })
     await this.clearCloudWords()
     await this.clearAllCloudPlatformLocalWords()
     await this.setLastSyncTime(null)

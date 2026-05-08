@@ -34,38 +34,6 @@ export const DEFAULT_HIGHLIGHT_COLOR = "#ffcc4d"
 
 export const HIGHLIGHT_CLASS_NAME = "sensitive-word-highlight"
 
-export const DEFAULT_WORD_LIBRARY = {
-  version: "1.0.0",
-  platforms: [
-    {
-      id: "boat",
-      name: "云舟",
-      enabled: false,
-      words: [],
-      domains: ["*.test-com.elnkpro.com", "*.clouboat.com"]
-    },
-    {
-      id: "yurex",
-      name: "Yurex",
-      enabled: false,
-      words: [],
-      domains: ["*.yurexcc.com"]
-    },
-    {
-      id: "袋鼠云",
-      name: "袋鼠云",
-      enabled: false,
-      words: [],
-      domains: [
-        "dev-v2.elnkpro.com",
-        "*.test-xw.elnkpro.com",
-        "*.uat.elnkpro.com",
-        "*.aplnk.com"
-      ]
-    }
-  ]
-}
-
 export const PANEL_DEFAULT_POSITION = {
   right: "20px",
   top: "100px"
