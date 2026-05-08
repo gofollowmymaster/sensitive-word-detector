@@ -31,7 +31,7 @@ export const DomainModal: React.FC<DomainModalProps> = ({
   }, [onClose])
 
   const handleAdd = async () => {
-    if (!platform || !domainInput.trim()) return
+    if (!currentPlatform || !domainInput.trim()) return
 
     const domains = domainInput
       .split(/[\n,，\s]+/)
@@ -59,9 +59,9 @@ export const DomainModal: React.FC<DomainModalProps> = ({
       return
     }
 
-    const currentDomains = platform.domains || []
+    const existingDomains = currentPlatform.domains || []
     const newDomains = validDomains.filter(
-      (domain) => !currentDomains.includes(domain)
+      (domain) => !existingDomains.includes(domain)
     )
 
     if (!newDomains.length) {
@@ -133,7 +133,9 @@ export const DomainModal: React.FC<DomainModalProps> = ({
         </Button>
 
         <div>
-          <Typography.Text strong>已绑定域名（{domains.length} 个）</Typography.Text>
+          <Typography.Text strong>
+            已绑定域名（{domains.length} 个）
+          </Typography.Text>
           <List
             bordered
             dataSource={domains}
@@ -159,7 +161,9 @@ export const DomainModal: React.FC<DomainModalProps> = ({
         <Alert
           description={
             <ul style={{ margin: 0, paddingInlineStart: 18 }}>
-              <li>使用 `*` 作为通配符，如 `*.example.com` 可匹配所有子域名。</li>
+              <li>
+                使用 `*` 作为通配符，如 `*.example.com` 可匹配所有子域名。
+              </li>
               <li>绑定域名后，该平台仅在匹配域名下生效。</li>
               <li>未绑定域名的平台将在所有网站生效。</li>
             </ul>

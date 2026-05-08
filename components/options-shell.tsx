@@ -51,7 +51,7 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
           }`}
           trigger={null}
           width={228}>
-          <div className="flex h-full flex-col gap-3 rounded-[20px] border border-[rgba(148,163,184,0.18)] bg-[rgba(255,255,255,0.92)] px-[10px] py-3 shadow-[0_18px_48px_rgba(15,23,42,0.08)] [backdrop-filter:blur(18px)]">
+          <div className="flex h-full flex-col gap-3 rounded-[20px] border border-[rgba(148,163,184,0.18)] bg-[rgba(255,255,255,0.92)] px-[6px] py-3 shadow-[0_18px_48px_rgba(15,23,42,0.08)] [backdrop-filter:blur(18px)]">
             <div className="flex min-h-[32px] items-center justify-between gap-1">
               {!collapsed ? (
                 <div className="flex min-w-0 items-center gap-2">

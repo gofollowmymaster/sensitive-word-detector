@@ -102,8 +102,12 @@ export class DomainMatcher {
     const normalized = this.normalizeDomain(domain)
     if (!normalized) return false
 
-    // 支持通配符，移除通配符后验证
-    const domainWithoutWildcard = normalized.replace(/^\*\./, "")
+    // 支持通配符（任意位置），移除通配符及多余点号后验证
+    const domainWithoutWildcard = normalized
+      .replace(/\*/g, "")
+      .replace(/\.{2,}/g, ".")
+      .replace(/^\./, "")
+      .replace(/\.$/, "")
 
     // 简单的域名格式验证
     // 允许：example.com, sub.example.com, *.example.com

@@ -17,7 +17,9 @@ interface SyncAllPlatformsResult {
 
 interface PlatformResult {
   platform: string
+  name: string
   words: CloudWord[]
+  domains: string[]
   success: boolean
   error?: string
 }
@@ -89,9 +91,11 @@ async function syncAllPlatforms(): Promise<SyncAllPlatformsResult> {
 function transformPlatformData(platform: PresetPlatformData): PlatformResult {
   return {
     platform: platform.id,
+    name: platform.name,
     words: platform.words
       .map((word, index) => normalizePresetWordItem(word, platform.id, index))
       .filter((word) => Boolean(word.keyword)),
+    domains: platform.domains || [],
     success: true
   }
 }

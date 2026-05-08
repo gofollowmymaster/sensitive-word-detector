@@ -10,7 +10,9 @@ export const STORAGE_KEYS = {
   CLOUD_WORDS: "cloud_words",
   LAST_SYNC_TIME: "last_sync_time",
   CLOUD_PLATFORM_LOCAL_WORDS: "cloud_platform_local_words",
-  CURRENT_PLATFORM: "current_platform" // 当前选择的平台ID
+  CURRENT_PLATFORM: "current_platform", // 当前选择的平台ID
+  CLOUD_PLATFORM_DOMAINS: "cloud_platform_domains", // 云端平台域名映射
+  CLOUD_PLATFORM_NAMES: "cloud_platform_names" // 云端平台名称映射
 } as const
 
 // API 配置
