@@ -30,6 +30,7 @@ export function SensitiveWordsPage() {
     openEditWordModal,
     closeWordModal,
     handleReset,
+    handleViewWords,
     modalPlatform,
     isDomainModalOpen,
     openDomainModal,
@@ -68,6 +69,7 @@ export function SensitiveWordsPage() {
                   onAddPlatform={handleAddPlatform}
                   onDeletePlatform={handleDeletePlatform}
                   onManageDomains={openDomainModal}
+                  onViewWords={handleViewWords}
                   onReset={handleReset}
                 />
               )

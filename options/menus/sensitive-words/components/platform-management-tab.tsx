@@ -1,5 +1,6 @@
 import {
   DeleteOutlined,
+  EyeOutlined,
   GlobalOutlined,
   ReloadOutlined
 } from "@ant-design/icons"
@@ -30,6 +31,7 @@ interface PlatformManagementTabProps {
   onAddPlatform: (name: string, domains: string[]) => void | Promise<void>
   onDeletePlatform: (platformId: string) => void | Promise<void>
   onManageDomains: (platform: Platform) => void
+  onViewWords: (platformId: string) => void
   onReset: () => void | Promise<void>
 }
 
@@ -42,6 +44,7 @@ export function PlatformManagementTab({
   onAddPlatform,
   onDeletePlatform,
   onManageDomains,
+  onViewWords,
   onReset
 }: PlatformManagementTabProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
@@ -94,9 +97,16 @@ export function PlatformManagementTab({
     {
       title: "操作",
       key: "actions",
-      width: 180,
+      width: 240,
       render: (_, platform) => (
         <Space size="small">
+          <Button
+            icon={<EyeOutlined />}
+            onClick={() => onViewWords(platform.id)}
+            size="small"
+            type="text">
+            查看
+          </Button>
           <Button
             icon={<GlobalOutlined />}
             onClick={() => onManageDomains(platform)}

@@ -251,6 +251,14 @@ export function useSensitiveWordsPage() {
     }
   }, [])
 
+  const handleViewWords = useCallback(
+    (platformId: string) => {
+      setSelectedPlatform(platformId)
+      handleTabChange("word-management")
+    },
+    [setSelectedPlatform, handleTabChange]
+  )
+
   return {
     activeTab,
     platforms,
@@ -275,6 +283,7 @@ export function useSensitiveWordsPage() {
     openEditWordModal,
     closeWordModal,
     handleReset,
+    handleViewWords,
     modalPlatform,
     isDomainModalOpen,
     openDomainModal,
