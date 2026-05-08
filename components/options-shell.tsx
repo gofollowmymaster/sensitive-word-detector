@@ -6,6 +6,7 @@ import {
 import { Button, Layout, Menu, Typography } from "antd"
 import type React from "react"
 import { useMemo, useState } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
 
 import type { MenuNavItem } from "./menu-nav.types"
 
@@ -13,8 +14,6 @@ interface OptionsShellProps {
   title: string
   subtitle: string
   items: MenuNavItem[]
-  activeKey: string
-  onSelect: (item: MenuNavItem) => void
   children: React.ReactNode
 }
 
@@ -22,11 +21,17 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
   title,
   subtitle,
   items,
-  activeKey,
-  onSelect,
   children
 }) => {
   const [collapsed, setCollapsed] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const activeKey = useMemo(() => {
+    const segment = location.pathname.replace(/^\//, "")
+    const match = items.find((item) => item.path === segment)
+    return match?.key || items[0]?.key || ""
+  }, [location.pathname, items])
 
   const menuItems = useMemo(
     () =>
@@ -91,7 +96,7 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
                   (currentItem) => currentItem.key === key
                 )
                 if (item) {
-                  onSelect(item)
+                  navigate(`/${item.path}`)
                 }
               }}
             />

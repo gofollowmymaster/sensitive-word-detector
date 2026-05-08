@@ -1,7 +1,7 @@
 export interface MenuNavItem {
   key: string
   label: string
-  hash: string
+  path: string
   icon?: string
   description?: string
 }

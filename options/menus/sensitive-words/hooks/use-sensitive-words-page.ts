@@ -1,5 +1,6 @@
 import { message } from "antd"
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 
 import { wordStorage } from "~storage/word-storage"
 import type { DetectionSettings, Platform, SensitiveWord } from "~types"
@@ -9,7 +10,8 @@ import { useSensitiveWordsData } from "./use-sensitive-words-data"
 import { useWordActions } from "./use-word-actions"
 
 export function useSensitiveWordsPage() {
-  const [activeTab, setActiveTab] = useState("platform-management")
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get("tab") || "platform-management"
   const [isSyncing, setIsSyncing] = useState(false)
   const [isDomainModalOpen, setIsDomainModalOpen] = useState(false)
   const [modalPlatform, setModalPlatform] = useState<Platform | null>(null)
@@ -192,64 +194,12 @@ export function useSensitiveWordsPage() {
     void loadDetectionSettings()
   }, [loadDetectionSettings])
 
-  useEffect(() => {
-    const syncTabFromHash = () => {
-      if (typeof window === "undefined") {
-        setActiveTab("platform-management")
-        return
-      }
-
-      const [, query = ""] = (window.location.hash || "").split("?")
-      const params = new URLSearchParams(query)
-      const nextTab = params.get("tab")
-      const normalizedTab =
-        nextTab === "word-management"
-          ? "word-management"
-          : nextTab === "settings"
-            ? "settings"
-            : "platform-management"
-
-      setActiveTab(normalizedTab)
-
-      if (!params.get("tab")) {
-        const baseHash =
-          (window.location.hash || "#/sensitive-words").split("?")[0] ||
-          "#/sensitive-words"
-        params.set("tab", normalizedTab)
-        window.history.replaceState(
-          null,
-          "",
-          `${baseHash}?${params.toString()}`
-        )
-      }
-    }
-
-    syncTabFromHash()
-    window.addEventListener("hashchange", syncTabFromHash)
-
-    return () => {
-      window.removeEventListener("hashchange", syncTabFromHash)
-    }
-  }, [])
-
-  const handleTabChange = useCallback((nextTab: string) => {
-    const normalizedTab =
-      nextTab === "word-management"
-        ? "word-management"
-        : nextTab === "settings"
-          ? "settings"
-          : "platform-management"
-    setActiveTab(normalizedTab)
-
-    if (typeof window !== "undefined") {
-      const baseHash =
-        (window.location.hash || "#/sensitive-words").split("?")[0] ||
-        "#/sensitive-words"
-      const params = new URLSearchParams()
-      params.set("tab", normalizedTab)
-      window.location.hash = `${baseHash}?${params.toString()}`
-    }
-  }, [])
+  const handleTabChange = useCallback(
+    (nextTab: string) => {
+      setSearchParams({ tab: nextTab })
+    },
+    [setSearchParams]
+  )
 
   const handleViewWords = useCallback(
     (platformId: string) => {
