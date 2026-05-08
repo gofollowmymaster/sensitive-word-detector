@@ -6,22 +6,18 @@ import {
 import { Button, Layout, Menu, Typography } from "antd"
 import type React from "react"
 import { useMemo, useState } from "react"
-import { useLocation, useNavigate } from "react-router-dom"
+import { Outlet, useLocation, useNavigate } from "react-router-dom"
 
-import type { MenuNavItem } from "./menu-nav.types"
+import { menuItems } from "./menu-config"
 
 interface OptionsShellProps {
   title: string
   subtitle: string
-  items: MenuNavItem[]
-  children: React.ReactNode
 }
 
 export const OptionsShell: React.FC<OptionsShellProps> = ({
   title,
-  subtitle,
-  items,
-  children
+  subtitle
 }) => {
   const [collapsed, setCollapsed] = useState(false)
   const location = useLocation()
@@ -29,19 +25,19 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
 
   const activeKey = useMemo(() => {
     const segment = location.pathname.replace(/^\//, "")
-    const match = items.find((item) => item.path === segment)
-    return match?.key || items[0]?.key || ""
-  }, [location.pathname, items])
+    const match = menuItems.find((item) => item.path === segment)
+    return match?.key || menuItems[0]?.key || ""
+  }, [location.pathname])
 
-  const menuItems = useMemo(
+  const sidebarMenuItems = useMemo(
     () =>
-      items.map((item) => ({
+      menuItems.map((item) => ({
         key: item.key,
         icon: item.icon ? <span>{item.icon}</span> : <AppstoreOutlined />,
         label: item.label,
         title: item.description || item.label
       })),
-    [items]
+    []
   )
 
   return (
@@ -89,10 +85,10 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
             </div>
             <Menu
               inlineCollapsed={collapsed}
-              items={menuItems}
+              items={sidebarMenuItems}
               selectedKeys={[activeKey]}
               onClick={({ key }) => {
-                const item = items.find(
+                const item = menuItems.find(
                   (currentItem) => currentItem.key === key
                 )
                 if (item) {
@@ -104,7 +100,7 @@ export const OptionsShell: React.FC<OptionsShellProps> = ({
         </Layout.Sider>
         <Layout.Content className="min-w-0 flex-[1_1_auto] overflow-hidden max-[980px]:min-w-full">
           <div className="h-full overflow-y-auto overflow-x-hidden pr-1">
-            {children}
+            <Outlet />
           </div>
         </Layout.Content>
       </Layout>

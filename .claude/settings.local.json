@@ -4,7 +4,26 @@
       "WebSearch",
       "Bash(openspec list *)",
       "Bash(pnpm build *)",
-      "Bash(pnpm prettier *)"
+      "Bash(pnpm prettier *)",
+      "Bash(git stash *)",
+      "Bash(git checkout *)",
+      "Bash(npx madge *)",
+      "Bash(node -e ' *)",
+      "Bash(node *)",
+      "mcp__Chrome_DevTools_MCP__list_pages",
+      "Bash(curl *)",
+      "mcp__Chrome_DevTools_MCP__new_page",
+      "Bash(kill 46847)",
+      "Bash(killall \"Google Chrome\")",
+      "Bash(killall \"Google Chrome Helper\")",
+      "Bash(\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --remote-debugging-port=9222)",
+      "Bash(open -a \"Google Chrome\" --args --remote-debugging-port=9222 --no-first-run)",
+      "Bash(\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --remote-debugging-port=9222 --remote-debugging-address=127.0.0.1 --no-first-run)",
+      "Bash(\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-debug --no-first-run)",
+      "mcp__Chrome_DevTools_MCP__navigate_page",
+      "mcp__Chrome_DevTools_MCP__take_snapshot",
+      "Bash('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-debug --no-first-run --load-extension=/Users/apple/Desktop/code/sensitive-word-detector/build/chrome-mv3-prod)",
+      "Bash(python3 -c ' *)"
     ]
   }
 }

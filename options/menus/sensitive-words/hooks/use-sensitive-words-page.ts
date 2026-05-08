@@ -5,9 +5,9 @@ import { useSearchParams } from "react-router-dom"
 import { wordStorage } from "~storage/word-storage"
 import type { DetectionSettings, Platform, SensitiveWord } from "~types"
 
-import { usePlatformActions } from "./use-platform-actions"
+import { usePlatformActions } from "../platform-management/hooks/use-platform-actions"
 import { useSensitiveWordsData } from "./use-sensitive-words-data"
-import { useWordActions } from "./use-word-actions"
+import { useWordActions } from "../word-management/hooks/use-word-actions"
 
 export function useSensitiveWordsPage() {
   const [searchParams, setSearchParams] = useSearchParams()

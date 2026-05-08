@@ -88,7 +88,6 @@
 .h-screen{height:100vh;}
 .max-w-\[1320px\]{max-width:1320px;}
 .min-h-\[180px\]{min-height:180px;}
-.min-h-\[320px\]{min-height:320px;}
 .min-h-\[32px\]{min-height:32px;}
 .min-h-\[520px\]{min-height:520px;}
 .min-w-0{min-width:0;}
@@ -177,10 +176,8 @@
 .text-\[12px\]{font-size:12px;}
 .text-\[13px\]{font-size:13px;}
 .text-\[14px\]{font-size:14px;}
-.text-\[15px\]{font-size:15px;}
 .text-\[16px\]{font-size:16px;}
 .text-\[\#0f172a\]\!{--un-text-opacity:1 !important;color:rgb(15 23 42 / var(--un-text-opacity)) /* #0f172a */ !important;}
-.text-\[\#667085\]{--un-text-opacity:1;color:rgb(102 112 133 / var(--un-text-opacity)) /* #667085 */;}
 .text-\[\#667085\]\!{--un-text-opacity:1 !important;color:rgb(102 112 133 / var(--un-text-opacity)) /* #667085 */ !important;}
 .text-white{--un-text-opacity:1;color:rgb(255 255 255 / var(--un-text-opacity)) /* #fff */;}
 .hover\:text-\[\#262626\]:hover{--un-text-opacity:1;color:rgb(38 38 38 / var(--un-text-opacity)) /* #262626 */;}

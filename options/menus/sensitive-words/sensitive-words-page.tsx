@@ -1,9 +1,8 @@
 import { Card, Tabs } from "antd"
 
-import { DomainModal } from "./components/domain-modal"
-import { PlatformManagementTab } from "./components/platform-management-tab"
-import { SettingsTab } from "./components/settings-tab"
-import { WordManagementTab } from "./components/word-management-tab"
+import { PlatformManagementTab } from "./platform-management/components/platform-management-tab"
+import { SettingsTab } from "./settings/components/settings-tab"
+import { WordManagementTab } from "./word-management/components/word-management-tab"
 import { useSensitiveWordsPage } from "./hooks/use-sensitive-words-page"
 
 export function SensitiveWordsPage() {
@@ -31,10 +30,6 @@ export function SensitiveWordsPage() {
     closeWordModal,
     handleReset,
     handleViewWords,
-    modalPlatform,
-    isDomainModalOpen,
-    openDomainModal,
-    closeDomainModal,
     handleAddDomains,
     handleRemoveDomain,
     formatSyncTime,
@@ -68,7 +63,8 @@ export function SensitiveWordsPage() {
                   onSync={handleManualSync}
                   onAddPlatform={handleAddPlatform}
                   onDeletePlatform={handleDeletePlatform}
-                  onManageDomains={openDomainModal}
+                  onAddDomains={handleAddDomains}
+                  onRemoveDomain={handleRemoveDomain}
                   onViewWords={handleViewWords}
                   onReset={handleReset}
                 />
@@ -116,15 +112,6 @@ export function SensitiveWordsPage() {
           ]}
         />
       </Card>
-
-      <DomainModal
-        platform={modalPlatform}
-        platforms={platforms}
-        isOpen={isDomainModalOpen}
-        onClose={closeDomainModal}
-        onAddDomains={handleAddDomains}
-        onRemoveDomain={handleRemoveDomain}
-      />
     </div>
   )
 }

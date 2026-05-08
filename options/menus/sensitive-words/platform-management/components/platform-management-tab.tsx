@@ -21,6 +21,7 @@ import { API_CONFIG } from "~constants"
 import type { Platform } from "~types"
 
 import { AddPlatformModal } from "./add-platform-modal"
+import { DomainModal } from "./domain-modal"
 
 interface PlatformManagementTabProps {
   platforms: Platform[]
@@ -30,7 +31,8 @@ interface PlatformManagementTabProps {
   onSync: () => void
   onAddPlatform: (name: string, domains: string[]) => void | Promise<void>
   onDeletePlatform: (platformId: string) => void | Promise<void>
-  onManageDomains: (platform: Platform) => void
+  onAddDomains: (platformId: string, domains: string[]) => Promise<void>
+  onRemoveDomain: (platformId: string, domain: string) => Promise<void>
   onViewWords: (platformId: string) => void
   onReset: () => void | Promise<void>
 }
@@ -43,11 +45,15 @@ export function PlatformManagementTab({
   onSync,
   onAddPlatform,
   onDeletePlatform,
-  onManageDomains,
+  onAddDomains,
+  onRemoveDomain,
   onViewWords,
   onReset
 }: PlatformManagementTabProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
+  const [isDomainModalOpen, setIsDomainModalOpen] = useState(false)
+  const [domainModalPlatform, setDomainModalPlatform] =
+    useState<Platform | null>(null)
   const cloudSyncConfigured = Boolean(
     API_CONFIG.BASE_URL && API_CONFIG.AUTH_KEY
   )
@@ -109,7 +115,12 @@ export function PlatformManagementTab({
           </Button>
           <Button
             icon={<GlobalOutlined />}
-            onClick={() => onManageDomains(platform)}
+            onClick={() => {
+              const latest =
+                platforms.find((item) => item.id === platform.id) || platform
+              setDomainModalPlatform(latest)
+              setIsDomainModalOpen(true)
+            }}
             size="small"
             type="text">
             域名
@@ -198,6 +209,18 @@ export function PlatformManagementTab({
         open={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onSubmit={handleAddPlatform}
+      />
+
+      <DomainModal
+        platform={domainModalPlatform}
+        platforms={platforms}
+        isOpen={isDomainModalOpen}
+        onClose={() => {
+          setDomainModalPlatform(null)
+          setIsDomainModalOpen(false)
+        }}
+        onAddDomains={onAddDomains}
+        onRemoveDomain={onRemoveDomain}
       />
     </Space>
   )
